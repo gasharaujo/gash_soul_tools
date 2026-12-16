@@ -1,0 +1,18 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev' version '2.0.148'
+}
+
+apply from: '../shared.gradle'
+
+neoForge {
+    version = loader_version
+    runs {
+        server {
+            server()
+            gameDirectory = project.file(providers.gradleProperty('testDir').getOrElse('run'))
+            systemProperty 'soultech.selftest', providers.gradleProperty('selfTest').getOrElse('false')
+        }
+    }
+    mods { soultech { sourceSet sourceSets.main } }
+}

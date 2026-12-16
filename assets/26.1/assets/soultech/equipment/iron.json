@@ -1,0 +1,19 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "soultech:iron"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "soultech:iron"
+      }
+    ],
+    "humanoid_baby": [
+      {
+        "texture": "soultech:iron"
+      }
+    ]
+  }
+}

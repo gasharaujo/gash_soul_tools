@@ -1,0 +1,8 @@
+.gradle/
+build/
+run/
+artifacts/
+verification/
+__pycache__/
+*.log
+/assets/soultech-assets.zip

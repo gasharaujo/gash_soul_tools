@@ -1,0 +1,24 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="soultech"
+version="${mod_version}"
+displayName="Gash's Soul Tools"
+authors="Gasharaujo"
+description="Ferramentas modulares movidas por motores, câmaras e almas."
+
+[[dependencies.soultech]]
+modId="forge"
+mandatory=true
+versionRange="[47.4.10,)"
+ordering="NONE"
+side="BOTH"
+
+[[dependencies.soultech]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1]"
+ordering="NONE"
+side="BOTH"

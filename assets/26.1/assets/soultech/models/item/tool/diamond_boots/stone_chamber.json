@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "soultech:item/diamond_boots_frame",
+    "layer1": "soultech:item/overlay/boots/stone_chamber"
+  }
+}

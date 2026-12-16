@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "soultech:item/diamond_claws_frame",
+    "layer1": "soultech:item/overlay/claws/soul_motor",
+    "layer2": "soultech:item/overlay/claws/diamond_chamber"
+  }
+}

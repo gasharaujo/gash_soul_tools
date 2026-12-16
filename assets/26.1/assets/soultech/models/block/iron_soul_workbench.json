@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "particle": "soultech:block/iron_soul_workbench_front",
+    "up": "soultech:block/iron_soul_workbench_top",
+    "down": "soultech:block/iron_soul_workbench_bottom",
+    "north": "soultech:block/iron_soul_workbench_front",
+    "south": "soultech:block/iron_soul_workbench_front",
+    "east": "soultech:block/iron_soul_workbench_side",
+    "west": "soultech:block/iron_soul_workbench_side"
+  }
+}

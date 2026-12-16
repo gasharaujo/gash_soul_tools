@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "soultech:item/golden_claws_frame",
+    "layer1": "soultech:item/overlay/claws/golden_motor"
+  }
+}

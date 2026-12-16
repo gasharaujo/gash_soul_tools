@@ -1,0 +1,257 @@
+package net.gasharaujo.soultech;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Supplier;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.@LOCATION@;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeInstance;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.BlockItem;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
+import @FML@.ModContainer;
+import @FML@.common.Mod;
+import @FML@.config.ModConfig;
+import @BUS@.IEventBus;
+import @API@.event.BuildCreativeModeTabContentsEvent;
+import @API@.event.entity.living.LivingDropsEvent;
+import @API@.event.entity.player.AttackEntityEvent;
+import @API@.event.entity.player.ItemTooltipEvent;
+import @API@.event.entity.player.PlayerEvent;
+import @API@.event.entity.player.PlayerInteractEvent;
+import @API@.event.server.ServerStartedEvent;
+import @API@.registries.DeferredRegister;
+@IMPORTS@
+
+@Mod(Catalog.ID)
+public final class Platform {
+    private static final DeferredRegister<Item> ITEMS = DeferredRegister.create(@ITEM_REGISTRY@, Catalog.ID);
+    private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(@BLOCK_REGISTRY@, Catalog.ID);
+    private static final Map<String, Supplier<? extends Item>> ITEM_BY_ID = new LinkedHashMap<>();
+    private static final Map<String, Supplier<? extends Block>> BLOCK_BY_ID = new LinkedHashMap<>();
+    private static final ResourceKey<DamageType> SOUL_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, key("soul_hammer"));
+    private static final @CONFIG@ CONFIG;
+    private static final @CONFIG@.IntValue STARTING_QUARTERS;
+    private static final @SPEED_TYPE@ SPEED_ID = @SPEED_ID@;
+@FIELDS@
+
+    static {
+        var builder = new @CONFIG@.Builder();
+        STARTING_QUARTERS = builder.comment("Initial soul balance in quarter-souls. 4 is one soul.")
+                .defineInRange("startingSoulQuarters", 4, 0, 4000000);
+        CONFIG = builder.build();
+    }
+
+    @CONSTRUCTOR@ {
+        @INIT@
+        for (Catalog.Gear gear : Catalog.gear()) {
+            register(gear.frame(), () -> new Item(properties(gear.frame())));
+            register(gear.id(), () -> {
+                Item item = Equipment.create(gear, properties(gear.id()).stacksTo(1));
+                SoulTools.GEAR.put(item, gear);
+                return item;
+            });
+        }
+        for (Catalog.Motor motor : Catalog.Motor.values()) if (motor != Catalog.Motor.NONE) {
+            register(motor.id, () -> new Item(properties(motor.id)));
+        }
+        for (int i = 1; i < Catalog.CHAMBERS.length; i++) {
+            String chamber = Catalog.CHAMBERS[i] + "_chamber";
+            register(chamber, () -> new Item(properties(chamber)));
+        }
+        for (String id : Catalog.UPGRADES) register(id, () -> new Item(properties(id)));
+        for (String id : List.of("rope", "diamond_gear", "memory_accessor", "upgrade_base")) {
+            register(id, () -> new Item(properties(id)));
+        }
+        for (String bench : Catalog.BENCHES) registerBlock(bench + "_soul_workbench", false);
+        registerBlock("soul_extractor", true);
+        ITEMS.register(bus);
+        BLOCKS.register(bus);
+        @TAB_INIT@
+        bus.addListener(Platform::creativeTab);
+        @CLIENT_INIT@
+        var game = @GAME_BUS@;
+        game.addListener(Platform::rightClickBlock);
+        game.addListener(Platform::rightClickItem);
+        game.addListener(Platform::attack);
+        game.addListener(Platform::damage);
+        game.addListener(Platform::mobDrops);
+        game.addListener(Platform::playerTick);
+        game.addListener(Platform::login);
+        game.addListener(Platform::clonePlayer);
+        game.addListener(Platform::respawn);
+        game.addListener(Platform::tooltip);
+        game.addListener(Platform::breakSpeed);
+        game.addListener(Platform::serverStarted);
+        @EXTRA_EVENTS@
+    }
+
+    private static void register(String id, Supplier<Item> item) {
+        ITEM_BY_ID.put(id, ITEMS.register(id, () -> {
+            Item result = item.get();
+            if (id.endsWith("_frame")) {
+                for (Catalog.Gear gear : Catalog.gear()) if (id.equals(gear.frame())) SoulTools.FRAMES.put(result, gear);
+            }
+            return result;
+        }));
+    }
+
+    private static void registerBlock(String id, boolean extractor) {
+        Supplier<Block> holder = BLOCKS.register(id, () -> {
+            var properties = BlockBehaviour.Properties.of().strength(extractor ? 5 : 2.5f);
+            @BLOCK_KEY@
+            return extractor ? new Block(properties.noOcclusion()) {
+                private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 8, 16), Block.box(3, 8, 3, 13, 16, 13));
+                @Override
+                public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext collision) {
+                    return SHAPE;
+                }
+            } : new Block(properties);
+        });
+        BLOCK_BY_ID.put(id, holder);
+        register(id, () -> new BlockItem(holder.get(), properties(id)@BLOCK_ITEM_PROPERTIES@));
+    }
+
+    static Item.Properties properties(String id) {
+        return new Item.Properties()@ITEM_KEY@;
+    }
+
+    static Item item(String id) { return ITEM_BY_ID.get(id).get(); }
+    static Block block(String id) { return BLOCK_BY_ID.get(id).get(); }
+    static int benchTier(Block block) {
+        for (int tier = 0; tier < Catalog.BENCHES.length; tier++) {
+            if (block == block(Catalog.BENCHES[tier] + "_soul_workbench")) return tier;
+        }
+        return -1;
+    }
+
+    static @LOCATION@ key(String path) { return @KEY@; }
+    static String itemId(ItemStack stack) {
+        var id = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        return id != null && id.getNamespace().equals(Catalog.ID) ? id.getPath() : "";
+    }
+
+    static boolean client(Level level) { return @IS_CLIENT@; }
+    static int startingQuarters() { return STARTING_QUARTERS.get(); }
+    static int integer(CompoundTag tag, String key) { return @GET_INT@; }
+    static long longValue(CompoundTag tag, String key) { return @GET_LONG@; }
+    static String string(CompoundTag tag, String key) { return @GET_STRING@; }
+    static CompoundTag data(ItemStack stack) { return @ITEM_DATA@; }
+
+    static void save(ItemStack stack, CompoundTag data, Catalog.Motor motor, int chamber) {
+        @SET_ITEM_DATA@
+        @SET_MODEL@
+    }
+
+    static void message(Player player, net.minecraft.network.chat.Component message) {
+        @MESSAGE@
+    }
+
+    static double reach(Player player) { return @REACH@; }
+    static boolean correctTier(int tier, BlockState block) {
+        @TIER_CHECK@
+    }
+
+    static void updateAttackSpeed(Player player, Double speed) {
+        AttributeInstance attribute = player.getAttribute(Attributes.ATTACK_SPEED);
+        if (attribute == null) return;
+        AttributeModifier old = attribute.getModifier(SPEED_ID);
+        double add = speed == null ? 0 : speed - 4;
+        if (old != null && @MODIFIER_AMOUNT@ == add) return;
+        if (old != null) attribute.removeModifier(SPEED_ID);
+        if (add != 0) attribute.addTransientModifier(@SPEED_MODIFIER@);
+    }
+
+    static void trueDamage(Player player, LivingEntity target, float amount) {
+        if (!(player.level() instanceof ServerLevel level)) return;
+        DamageSource damage = @DAMAGE_SOURCE@;
+        @HURT@
+    }
+
+    static void syncBalance(ServerPlayer player, int value) {
+        if (!(player instanceof @API@.common.util.FakePlayer)) BalanceNetwork.send(player, value);
+    }
+
+    private static void creativeTab(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == @TAB_KEY@) ITEM_BY_ID.values().forEach(item -> event.accept(item.get()));
+    }
+
+    private static void rightClickBlock(PlayerInteractEvent.RightClickBlock event) {
+        if (SoulTools.blockUse(event.getEntity(), event.getLevel(), event.getPos(), event.getHand())) {
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+        }
+    }
+
+    private static void rightClickItem(PlayerInteractEvent.RightClickItem event) {
+        if (SoulTools.recharge(event.getEntity(), event.getLevel(), event.getHand())) {
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+        }
+    }
+
+    private static void attack(AttackEntityEvent event) {
+        if (SoulTools.attack(event.getEntity(), event.getTarget())) event.setCanceled(true);
+    }
+
+    private static void mobDrops(LivingDropsEvent event) {
+        if (event.getSource().getEntity() instanceof Player player && event.getSource().getDirectEntity() == player) {
+            SoulTools.addMobLoot(event.getEntity(), player, event.getDrops());
+        }
+    }
+
+    private static void damage(@DAMAGE_EVENT@ event) {
+        @DAMAGE_HANDLER@
+    }
+
+    private static void playerTick(@TICK_EVENT@ event) {
+        @TICK_HANDLER@
+    }
+
+    private static void login(PlayerEvent.PlayerLoggedInEvent event) { SoulTools.login(event.getEntity()); }
+    private static void respawn(PlayerEvent.PlayerRespawnEvent event) { SoulTools.login(event.getEntity()); }
+    private static void clonePlayer(PlayerEvent.Clone event) {
+        var original = event.getOriginal().getPersistentData();
+        if (original.contains(SoulTools.ACCOUNT)) {
+            var data = event.getEntity().getPersistentData();
+            data.putBoolean(SoulTools.ACCOUNT, true);
+            data.putInt(SoulTools.BALANCE, integer(original, SoulTools.BALANCE));
+        }
+    }
+
+    private static void tooltip(ItemTooltipEvent event) { event.getToolTip().addAll(SoulTools.tooltip(event.getItemStack())); }
+
+    private static void breakSpeed(PlayerEvent.BreakSpeed event) {
+        event.setNewSpeed(SoulTools.capBreakSpeed(event.getEntity(), event.getState(), event.getPosition().orElse(null), event.getNewSpeed()));
+    }
+
+    private static void serverStarted(ServerStartedEvent event) {
+        if (!Boolean.getBoolean("soultech.selftest")) return;
+        SelfTest.run(event.getServer());
+    }
+
+@EXTRA_METHODS@
+}

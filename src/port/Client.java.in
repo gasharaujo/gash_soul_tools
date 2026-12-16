@@ -1,0 +1,36 @@
+package net.gasharaujo.soultech;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import @BUS@.IEventBus;
+@IMPORTS@
+
+final class Client {
+    private static final String[] ICONS = {"empty", "quarter", "half", "three_quarters", "full"};
+
+    static void register(IEventBus bus) {
+        @REGISTER@
+    }
+
+    @MODELS@
+
+    @SMOKE@
+
+    private static void draw(@GRAPHICS@ graphics) {
+        Minecraft minecraft = Minecraft.getInstance();
+        int balance = BalanceNetwork.clientBalance;
+        if (minecraft.player == null || balance < 0 || @GUI_HIDDEN@) return;
+        int x = graphics.guiWidth() / 2 - 91;
+        int y = graphics.guiHeight() - 50;
+        int icons = Math.min(10, Math.max(1, (balance + 3) / 4));
+        for (int index = 0; index < icons; index++) {
+            int fill = Math.max(0, Math.min(4, balance - index * 4));
+            @SPRITE@
+        }
+        if (balance > 40) {
+            @TEXT@
+        }
+    }
+
+    private Client() {}
+}

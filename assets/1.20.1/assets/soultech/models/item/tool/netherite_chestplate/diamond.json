@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "soultech:item/netherite_chestplate_frame",
+    "layer1": "soultech:item/overlay/chestplate/diamond_motor"
+  }
+}

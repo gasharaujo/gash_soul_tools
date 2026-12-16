@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "soultech:block/soul_extractor"
+    }
+  }
+}

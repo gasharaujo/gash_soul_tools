@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "soultech:item/netherite_drill_frame",
+    "layer1": "soultech:item/overlay/drill/golden_motor"
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "soultech:item/iron_boots_frame",
+    "layer1": "soultech:item/overlay/boots/iron_motor",
+    "layer2": "soultech:item/overlay/boots/netherite_chamber"
+  }
+}

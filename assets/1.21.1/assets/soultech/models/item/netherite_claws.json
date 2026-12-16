@@ -1,0 +1,281 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "soultech:item/netherite_claws_frame"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "soultech:motor": 0.0,
+        "soultech:chamber": 0.1
+      },
+      "model": "soultech:item/tool/netherite_claws/stone_chamber"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.0,
+        "soultech:chamber": 0.2
+      },
+      "model": "soultech:item/tool/netherite_claws/iron_chamber"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.0,
+        "soultech:chamber": 0.3
+      },
+      "model": "soultech:item/tool/netherite_claws/diamond_chamber"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.0,
+        "soultech:chamber": 0.4
+      },
+      "model": "soultech:item/tool/netherite_claws/netherite_chamber"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.1,
+        "soultech:chamber": 0.0
+      },
+      "model": "soultech:item/tool/netherite_claws/wooden_crank"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.1,
+        "soultech:chamber": 0.1
+      },
+      "model": "soultech:item/tool/netherite_claws/wooden_crank_with_stone_chamber"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.1,
+        "soultech:chamber": 0.2
+      },
+      "model": "soultech:item/tool/netherite_claws/wooden_crank_with_iron_chamber"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.1,
+        "soultech:chamber": 0.3
+      },
+      "model": "soultech:item/tool/netherite_claws/wooden_crank_with_diamond_chamber"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.1,
+        "soultech:chamber": 0.4
+      },
+      "model": "soultech:item/tool/netherite_claws/wooden_crank_with_netherite_chamber"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.2,
+        "soultech:chamber": 0.0
+      },
+      "model": "soultech:item/tool/netherite_claws/stone_crank"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.2,
+        "soultech:chamber": 0.1
+      },
+      "model": "soultech:item/tool/netherite_claws/stone_crank_with_stone_chamber"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.2,
+        "soultech:chamber": 0.2
+      },
+      "model": "soultech:item/tool/netherite_claws/stone_crank_with_iron_chamber"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.2,
+        "soultech:chamber": 0.3
+      },
+      "model": "soultech:item/tool/netherite_claws/stone_crank_with_diamond_chamber"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.2,
+        "soultech:chamber": 0.4
+      },
+      "model": "soultech:item/tool/netherite_claws/stone_crank_with_netherite_chamber"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.3,
+        "soultech:chamber": 0.0
+      },
+      "model": "soultech:item/tool/netherite_claws/iron"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.3,
+        "soultech:chamber": 0.1
+      },
+      "model": "soultech:item/tool/netherite_claws/iron_with_stone_chamber"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.3,
+        "soultech:chamber": 0.2
+      },
+      "model": "soultech:item/tool/netherite_claws/iron_with_iron_chamber"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.3,
+        "soultech:chamber": 0.3
+      },
+      "model": "soultech:item/tool/netherite_claws/iron_with_diamond_chamber"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.3,
+        "soultech:chamber": 0.4
+      },
+      "model": "soultech:item/tool/netherite_claws/iron_with_netherite_chamber"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.4,
+        "soultech:chamber": 0.0
+      },
+      "model": "soultech:item/tool/netherite_claws/golden"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.4,
+        "soultech:chamber": 0.1
+      },
+      "model": "soultech:item/tool/netherite_claws/golden_with_stone_chamber"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.4,
+        "soultech:chamber": 0.2
+      },
+      "model": "soultech:item/tool/netherite_claws/golden_with_iron_chamber"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.4,
+        "soultech:chamber": 0.3
+      },
+      "model": "soultech:item/tool/netherite_claws/golden_with_diamond_chamber"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.4,
+        "soultech:chamber": 0.4
+      },
+      "model": "soultech:item/tool/netherite_claws/golden_with_netherite_chamber"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.5,
+        "soultech:chamber": 0.0
+      },
+      "model": "soultech:item/tool/netherite_claws/diamond"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.5,
+        "soultech:chamber": 0.1
+      },
+      "model": "soultech:item/tool/netherite_claws/diamond_with_stone_chamber"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.5,
+        "soultech:chamber": 0.2
+      },
+      "model": "soultech:item/tool/netherite_claws/diamond_with_iron_chamber"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.5,
+        "soultech:chamber": 0.3
+      },
+      "model": "soultech:item/tool/netherite_claws/diamond_with_diamond_chamber"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.5,
+        "soultech:chamber": 0.4
+      },
+      "model": "soultech:item/tool/netherite_claws/diamond_with_netherite_chamber"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.6,
+        "soultech:chamber": 0.0
+      },
+      "model": "soultech:item/tool/netherite_claws/netherite"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.6,
+        "soultech:chamber": 0.1
+      },
+      "model": "soultech:item/tool/netherite_claws/netherite_with_stone_chamber"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.6,
+        "soultech:chamber": 0.2
+      },
+      "model": "soultech:item/tool/netherite_claws/netherite_with_iron_chamber"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.6,
+        "soultech:chamber": 0.3
+      },
+      "model": "soultech:item/tool/netherite_claws/netherite_with_diamond_chamber"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.6,
+        "soultech:chamber": 0.4
+      },
+      "model": "soultech:item/tool/netherite_claws/netherite_with_netherite_chamber"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.7,
+        "soultech:chamber": 0.0
+      },
+      "model": "soultech:item/tool/netherite_claws/soul"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.7,
+        "soultech:chamber": 0.1
+      },
+      "model": "soultech:item/tool/netherite_claws/soul_with_stone_chamber"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.7,
+        "soultech:chamber": 0.2
+      },
+      "model": "soultech:item/tool/netherite_claws/soul_with_iron_chamber"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.7,
+        "soultech:chamber": 0.3
+      },
+      "model": "soultech:item/tool/netherite_claws/soul_with_diamond_chamber"
+    },
+    {
+      "predicate": {
+        "soultech:motor": 0.7,
+        "soultech:chamber": 0.4
+      },
+      "model": "soultech:item/tool/netherite_claws/soul_with_netherite_chamber"
+    }
+  ]
+}

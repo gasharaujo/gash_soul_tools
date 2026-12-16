@@ -1,0 +1,21 @@
+package net.gasharaujo.soultech;
+
+import net.minecraft.server.level.ServerPlayer;
+import @BUS@.IEventBus;
+@IMPORTS@
+
+final class BalanceNetwork {
+    static int clientBalance = -1;
+
+    static void register(IEventBus bus) {
+        @REGISTER@
+    }
+
+    static void send(ServerPlayer player, int amount) {
+        @SEND@
+    }
+
+    @EXTRA@
+
+    private BalanceNetwork() {}
+}

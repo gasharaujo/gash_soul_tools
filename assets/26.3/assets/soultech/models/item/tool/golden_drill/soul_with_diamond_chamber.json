@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "soultech:item/golden_drill_frame",
+    "layer1": "soultech:item/overlay/drill/soul_motor",
+    "layer2": "soultech:item/overlay/drill/diamond_chamber"
+  }
+}

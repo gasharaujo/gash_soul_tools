@@ -1,0 +1,32 @@
+def modProperties = new Properties()
+file('../version.properties').withInputStream { modProperties.load(it) }
+version = modProperties.getProperty('mod_version')
+group = 'net.gasharaujo.soultech'
+base.archivesName = "gash_soul_tools-${project.name}"
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(java_version.toInteger())
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = java_version.toInteger()
+}
+
+def generate = tasks.register('generatePort', Exec) {
+    inputs.files('../tools/generate.py', '../tools/recipes.py', '../src', "../assets/${asset_version}/assets/soultech/lang")
+    inputs.property('minecraft', minecraft_version)
+    outputs.dir(layout.buildDirectory.dir('generated/soultech'))
+    workingDir '..'
+    commandLine providers.environmentVariable('SOULTECH_PYTHON').getOrElse('python'),
+        'tools/generate.py', project.name, layout.buildDirectory.dir('generated/soultech').get().asFile
+}
+sourceSets.main.java.srcDir(generate.map { layout.buildDirectory.dir('generated/soultech/java').get().asFile })
+sourceSets.main.java.srcDir('../src/shared/java')
+sourceSets.main.resources.srcDir(generate.map { layout.buildDirectory.dir('generated/soultech/resources').get().asFile })
+
+processResources {
+    from("../assets/${asset_version}") {
+        include 'assets/**', 'pack.mcmeta', 'pack.png'
+        exclude 'assets/soultech/lang/**'
+    }
+    inputs.property('mod_version', project.version)
+    filesMatching('META-INF/*.toml') { expand(mod_version: project.version) }
+}

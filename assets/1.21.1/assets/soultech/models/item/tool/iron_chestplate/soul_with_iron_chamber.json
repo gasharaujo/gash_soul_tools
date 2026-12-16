@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "soultech:item/iron_chestplate_frame",
+    "layer1": "soultech:item/overlay/chestplate/soul_motor",
+    "layer2": "soultech:item/overlay/chestplate/iron_chamber"
+  }
+}

@@ -1,0 +1,22 @@
+plugins {
+    id 'java'
+    id 'net.minecraftforge.gradle' version '6.0.54'
+}
+
+apply from: '../shared.gradle'
+
+minecraft {
+    mappings channel: 'official', version: minecraft_version
+    runs {
+        server {
+            workingDirectory project.file(providers.gradleProperty('testDir').getOrElse('run'))
+            args '--nogui'
+            property 'soultech.selftest', providers.gradleProperty('selfTest').getOrElse('false')
+            mods { soultech { source sourceSets.main } }
+        }
+    }
+}
+dependencies {
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${loader_version}"
+}
+jar.finalizedBy('reobfJar')

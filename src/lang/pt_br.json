@@ -1,0 +1,20 @@
+{
+  "message.soultech.bound": "Este equipamento está vinculado a outro jogador.",
+  "message.soultech.insufficient": "Você precisa de %s almas disponíveis.",
+  "message.soultech.workbench": "Segure uma carcaça na mão principal e um motor na mão secundária.",
+  "message.soultech.modify": "Segure uma câmara ou um upgrade na mão secundária. Esvazie-a para retirar o último upgrade ou a câmara.",
+  "message.soultech.slots": "A câmara não comporta esta alteração. O limite de upgrades de lápis-lazúli é quatro.",
+  "message.soultech.full_soul": "Este upgrade exige carcaça e motor de alma.",
+  "message.soultech.soul_parts": "Upgrades de alma exigem peças comuns. Cada upgrade de alma é único.",
+  "message.soultech.empty_extractor": "Este equipamento não tem alma para recuperar.",
+  "message.soultech.empty_motor": "Recarregue o motor para atacar.",
+  "message.soultech.no_motor": "Monte uma carcaça com um motor em uma Bancada de Almas.",
+  "message.soultech.coal": "Você precisa de carvão mineral ou vegetal para recarregar.",
+  "message.soultech.lava": "Mire em uma fonte de lava ao alcance para recarregar.",
+  "tooltip.soultech.motor": "Motor: %s",
+  "tooltip.soultech.energy": "Usos: %s / %s (%s em processamento)",
+  "tooltip.soultech.infinite": "Usos: ilimitados",
+  "tooltip.soultech.slots": "Espaços de upgrade: %s / %s",
+  "death.attack.soultech_soul_hammer": "%1$s foi esmagado pelo Martelo de Alma de %2$s",
+  "death.attack.soultech_soul_hammer.player": "%1$s foi esmagado pelo Martelo de Alma de %2$s"
+}

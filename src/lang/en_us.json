@@ -1,0 +1,20 @@
+{
+  "message.soultech.bound": "This equipment is attuned to another player.",
+  "message.soultech.insufficient": "You need %s available souls.",
+  "message.soultech.workbench": "Hold a frame in your main hand and a motor in your offhand.",
+  "message.soultech.modify": "Hold a chamber or upgrade in your offhand. Empty it to remove the last upgrade or chamber.",
+  "message.soultech.slots": "The chamber cannot accept this change. Lapis upgrades are limited to four.",
+  "message.soultech.full_soul": "This upgrade requires a Soul frame and Soul motor.",
+  "message.soultech.soul_parts": "Soul upgrades require regular parts. Each Soul upgrade is unique.",
+  "message.soultech.empty_extractor": "This equipment has no soul to recover.",
+  "message.soultech.empty_motor": "Recharge the motor before attacking.",
+  "message.soultech.no_motor": "Assemble a frame with a motor at a Soul Workbench.",
+  "message.soultech.coal": "You need coal or charcoal to recharge.",
+  "message.soultech.lava": "Aim at a reachable lava source to recharge.",
+  "tooltip.soultech.motor": "Motor: %s",
+  "tooltip.soultech.energy": "Uses: %s / %s (%s processing)",
+  "tooltip.soultech.infinite": "Uses: unlimited",
+  "tooltip.soultech.slots": "Upgrade slots: %s / %s",
+  "death.attack.soultech_soul_hammer": "%1$s was crushed by %2$s's Soul Hammer",
+  "death.attack.soultech_soul_hammer.player": "%1$s was crushed by %2$s's Soul Hammer"
+}

@@ -1,0 +1,14 @@
+package net.gasharaujo.soultech;
+
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+
+final class TestPlayer {
+    static boolean recipeExists(net.minecraft.server.MinecraftServer server, String path) {
+        return server.getRecipeManager().byKey(@RECIPE_KEY@).isPresent();
+    }
+
+    static ServerPlayer get(ServerLevel level) {
+        return @API@.common.util.FakePlayerFactory.getMinecraft(level);
+    }
+}
