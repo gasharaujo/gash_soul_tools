@@ -1,0 +1,26 @@
+package net.gasharaujo.soultech;
+
+import java.util.function.Function;
+import mcjty.theoneprobe.api.IProbeHitData;
+import mcjty.theoneprobe.api.IProbeInfo;
+import mcjty.theoneprobe.api.IProbeInfoProvider;
+import mcjty.theoneprobe.api.ITheOneProbe;
+import mcjty.theoneprobe.api.ProbeMode;
+import net.minecraft.resources.@LOCATION@;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import @FML@.InterModComms;
+
+final class WorkstationProbe implements IProbeInfoProvider {
+    static void register() {
+        @SEND@
+    }
+
+    @Override public @PROBE_ID@ getID() { return @ID_VALUE@; }
+
+    @Override public void addProbeInfo(ProbeMode mode, IProbeInfo probe, Player player, Level level,
+                                       BlockState block, IProbeHitData hit) {
+        WorkstationInfo.lines(block).forEach(probe::text);
+    }
+}

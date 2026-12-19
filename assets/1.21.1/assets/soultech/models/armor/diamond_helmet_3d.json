@@ -1,0 +1,137 @@
+{
+  "credit": "Steampunk helmet model - built into mod",
+  "textures": {
+    "particle": "soultech:item/diamond_helmet_frame",
+    "plate": "soultech:item/diamond_helmet_frame",
+    "gear": "soultech:item/diamond_gear",
+    "pipe": "soultech:item/diamond_pipe",
+    "goggle": "soultech:item/diamond_goggle",
+    "soul_core": "soultech:item/soul_core"
+  },
+  "elements": [
+    {
+      "name": "Helmet Base",
+      "from": [4, 0, 4],
+      "to": [12, 8, 12],
+      "faces": {
+        "north": {"uv": [0, 0, 8, 8], "texture": "#plate"},
+        "south": {"uv": [0, 0, 8, 8], "texture": "#plate"},
+        "east": {"uv": [0, 0, 8, 8], "texture": "#plate"},
+        "west": {"uv": [0, 0, 8, 8], "texture": "#plate"},
+        "up": {"uv": [0, 0, 8, 8], "texture": "#plate"},
+        "down": {"uv": [0, 0, 8, 8], "texture": "#plate"}
+      }
+    },
+    {
+      "name": "Face Plate",
+      "from": [4, 2, 0],
+      "to": [12, 8, 4],
+      "faces": {
+        "north": {"uv": [0, 0, 8, 6], "texture": "#plate"},
+        "south": {"uv": [0, 0, 8, 6], "texture": "#plate"},
+        "east": {"uv": [0, 0, 4, 6], "texture": "#plate"},
+        "west": {"uv": [0, 0, 4, 6], "texture": "#plate"},
+        "up": {"uv": [0, 0, 8, 4], "texture": "#plate"},
+        "down": {"uv": [0, 0, 8, 4], "texture": "#plate"}
+      }
+    },
+    {
+      "name": "Goggle Left",
+      "from": [5, 2, -0.5],
+      "to": [8, 5, 0],
+      "faces": {
+        "north": {"uv": [0, 0, 3, 3], "texture": "#goggle"},
+        "south": {"uv": [0, 0, 3, 3], "texture": "#goggle"},
+        "east": {"uv": [0, 0, 0.5, 3], "texture": "#goggle"},
+        "west": {"uv": [0, 0, 0.5, 3], "texture": "#goggle"},
+        "up": {"uv": [0, 0, 3, 0.5], "texture": "#goggle"},
+        "down": {"uv": [0, 0, 3, 0.5], "texture": "#goggle"}
+      }
+    },
+    {
+      "name": "Goggle Right",
+      "from": [8, 2, -0.5],
+      "to": [11, 5, 0],
+      "faces": {
+        "north": {"uv": [0, 0, 3, 3], "texture": "#goggle"},
+        "south": {"uv": [0, 0, 3, 3], "texture": "#goggle"},
+        "east": {"uv": [0, 0, 0.5, 3], "texture": "#goggle"},
+        "west": {"uv": [0, 0, 0.5, 3], "texture": "#goggle"},
+        "up": {"uv": [0, 0, 3, 0.5], "texture": "#goggle"},
+        "down": {"uv": [0, 0, 3, 0.5], "texture": "#goggle"}
+      }
+    },
+    {
+      "name": "Top Gear",
+      "from": [7, -1, 7],
+      "to": [9, 0, 9],
+      "faces": {
+        "north": {"uv": [0, 0, 2, 1], "texture": "#gear"},
+        "south": {"uv": [0, 0, 2, 1], "texture": "#gear"},
+        "east": {"uv": [0, 0, 2, 1], "texture": "#gear"},
+        "west": {"uv": [0, 0, 2, 1], "texture": "#gear"},
+        "up": {"uv": [0, 0, 2, 2], "texture": "#gear"},
+        "down": {"uv": [0, 0, 2, 2], "texture": "#gear"}
+      }
+    },
+    {
+      "name": "Side Pipe Left",
+      "from": [0, 2, 7],
+      "to": [4, 4, 9],
+      "faces": {
+        "north": {"uv": [0, 0, 4, 2], "texture": "#pipe"},
+        "south": {"uv": [0, 0, 4, 2], "texture": "#pipe"},
+        "east": {"uv": [0, 0, 2, 2], "texture": "#pipe"},
+        "west": {"uv": [0, 0, 2, 2], "texture": "#pipe"},
+        "up": {"uv": [0, 0, 4, 2], "texture": "#pipe"},
+        "down": {"uv": [0, 0, 4, 2], "texture": "#pipe"}
+      }
+    },
+    {
+      "name": "Side Pipe Right",
+      "from": [12, 2, 7],
+      "to": [16, 4, 9],
+      "faces": {
+        "north": {"uv": [0, 0, 4, 2], "texture": "#pipe"},
+        "south": {"uv": [0, 0, 4, 2], "texture": "#pipe"},
+        "east": {"uv": [0, 0, 2, 2], "texture": "#pipe"},
+        "west": {"uv": [0, 0, 2, 2], "texture": "#pipe"},
+        "up": {"uv": [0, 0, 4, 2], "texture": "#pipe"},
+        "down": {"uv": [0, 0, 4, 2], "texture": "#pipe"}
+      }
+    },
+    {
+      "name": "Soul Core Front",
+      "from": [7, 3, -0.5],
+      "to": [9, 5, 0],
+      "faces": {
+        "north": {"uv": [0, 0, 2, 2], "texture": "#soul_core"},
+        "south": {"uv": [0, 0, 2, 2], "texture": "#soul_core"},
+        "east": {"uv": [0, 0, 0.5, 2], "texture": "#soul_core"},
+        "west": {"uv": [0, 0, 0.5, 2], "texture": "#soul_core"},
+        "up": {"uv": [0, 0, 2, 0.5], "texture": "#soul_core"},
+        "down": {"uv": [0, 0, 2, 0.5], "texture": "#soul_core"}
+      }
+    }
+  ],
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0, 2.5, 0], "scale": [0.78, 0.78, 0.78]},
+    "head": {
+      "rotation": [0, 180, 0],
+      "translation": [0, 0, 0],
+      "scale": [1, 1, 1]
+    },
+    "ground": {
+      "rotation": [0, 180, 0],
+      "translation": [0, 2, 0],
+      "scale": [0.5, 0.5, 0.5]
+    }
+  },
+  "groups": [
+    {
+      "name": "goggles",
+      "origin": [8, 3.5, -0.25],
+      "children": ["Goggle Left", "Goggle Right"]
+    }
+  ]
+}

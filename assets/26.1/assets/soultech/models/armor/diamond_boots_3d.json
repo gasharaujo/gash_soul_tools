@@ -1,0 +1,169 @@
+{
+  "credit": "Steampunk boots model - built into mod",
+  "textures": {
+    "particle": "soultech:item/diamond_boots_frame",
+    "plate": "soultech:item/diamond_boots_frame",
+    "gear": "soultech:item/diamond_gear",
+    "joint": "soultech:item/diamond_joint",
+    "pipe": "soultech:item/diamond_pipe",
+    "sole": "soultech:item/diamond_sole",
+    "motor": "soultech:item/diamond_motor"
+  },
+  "elements": [
+    {
+      "name": "Boot Base Left",
+      "from": [4, 0, 4],
+      "to": [8, 12, 10],
+      "faces": {
+        "north": {"uv": [0, 0, 4, 12], "texture": "#plate"},
+        "south": {"uv": [0, 0, 4, 12], "texture": "#plate"},
+        "east": {"uv": [0, 0, 6, 12], "texture": "#plate"},
+        "west": {"uv": [0, 0, 6, 12], "texture": "#plate"},
+        "up": {"uv": [0, 0, 4, 6], "texture": "#plate"},
+        "down": {"uv": [0, 0, 4, 6], "texture": "#sole"}
+      }
+    },
+    {
+      "name": "Boot Base Right",
+      "from": [8, 0, 4],
+      "to": [12, 12, 10],
+      "faces": {
+        "north": {"uv": [0, 0, 4, 12], "texture": "#plate"},
+        "south": {"uv": [0, 0, 4, 12], "texture": "#plate"},
+        "east": {"uv": [0, 0, 6, 12], "texture": "#plate"},
+        "west": {"uv": [0, 0, 6, 12], "texture": "#plate"},
+        "up": {"uv": [0, 0, 4, 6], "texture": "#plate"},
+        "down": {"uv": [0, 0, 4, 6], "texture": "#sole"}
+      }
+    },
+    {
+      "name": "Ankle Joint Left",
+      "from": [4, 12, 5],
+      "to": [8, 13, 9],
+      "faces": {
+        "north": {"uv": [0, 0, 4, 1], "texture": "#joint"},
+        "south": {"uv": [0, 0, 4, 1], "texture": "#joint"},
+        "east": {"uv": [0, 0, 4, 1], "texture": "#joint"},
+        "west": {"uv": [0, 0, 4, 1], "texture": "#joint"},
+        "up": {"uv": [0, 0, 4, 4], "texture": "#joint"},
+        "down": {"uv": [0, 0, 4, 4], "texture": "#joint"}
+      }
+    },
+    {
+      "name": "Ankle Joint Right",
+      "from": [8, 12, 5],
+      "to": [12, 13, 9],
+      "faces": {
+        "north": {"uv": [0, 0, 4, 1], "texture": "#joint"},
+        "south": {"uv": [0, 0, 4, 1], "texture": "#joint"},
+        "east": {"uv": [0, 0, 4, 1], "texture": "#joint"},
+        "west": {"uv": [0, 0, 4, 1], "texture": "#joint"},
+        "up": {"uv": [0, 0, 4, 4], "texture": "#joint"},
+        "down": {"uv": [0, 0, 4, 4], "texture": "#joint"}
+      }
+    },
+    {
+      "name": "Motor Housing Left",
+      "from": [2, 4, 6],
+      "to": [4, 10, 8],
+      "faces": {
+        "north": {"uv": [0, 0, 2, 6], "texture": "#motor"},
+        "south": {"uv": [0, 0, 2, 6], "texture": "#motor"},
+        "east": {"uv": [0, 0, 2, 6], "texture": "#motor"},
+        "west": {"uv": [0, 0, 2, 6], "texture": "#motor"},
+        "up": {"uv": [0, 0, 2, 2], "texture": "#motor"},
+        "down": {"uv": [0, 0, 2, 2], "texture": "#motor"}
+      }
+    },
+    {
+      "name": "Motor Housing Right",
+      "from": [12, 4, 6],
+      "to": [14, 10, 8],
+      "faces": {
+        "north": {"uv": [0, 0, 2, 6], "texture": "#motor"},
+        "south": {"uv": [0, 0, 2, 6], "texture": "#motor"},
+        "east": {"uv": [0, 0, 2, 6], "texture": "#motor"},
+        "west": {"uv": [0, 0, 2, 6], "texture": "#motor"},
+        "up": {"uv": [0, 0, 2, 2], "texture": "#motor"},
+        "down": {"uv": [0, 0, 2, 2], "texture": "#motor"}
+      }
+    },
+    {
+      "name": "Gear Decoration Left",
+      "from": [5, 2, 3],
+      "to": [7, 4, 4],
+      "faces": {
+        "north": {"uv": [0, 0, 2, 2], "texture": "#gear"},
+        "south": {"uv": [0, 0, 2, 2], "texture": "#gear"},
+        "east": {"uv": [0, 0, 1, 2], "texture": "#gear"},
+        "west": {"uv": [0, 0, 1, 2], "texture": "#gear"},
+        "up": {"uv": [0, 0, 2, 1], "texture": "#gear"},
+        "down": {"uv": [0, 0, 2, 1], "texture": "#gear"}
+      }
+    },
+    {
+      "name": "Gear Decoration Right",
+      "from": [9, 2, 3],
+      "to": [11, 4, 4],
+      "faces": {
+        "north": {"uv": [0, 0, 2, 2], "texture": "#gear"},
+        "south": {"uv": [0, 0, 2, 2], "texture": "#gear"},
+        "east": {"uv": [0, 0, 1, 2], "texture": "#gear"},
+        "west": {"uv": [0, 0, 1, 2], "texture": "#gear"},
+        "up": {"uv": [0, 0, 2, 1], "texture": "#gear"},
+        "down": {"uv": [0, 0, 2, 1], "texture": "#gear"}
+      }
+    },
+    {
+      "name": "Pipe Left",
+      "from": [3, 0, 3],
+      "to": [5, 6, 5],
+      "faces": {
+        "north": {"uv": [0, 0, 2, 6], "texture": "#pipe"},
+        "south": {"uv": [0, 0, 2, 6], "texture": "#pipe"},
+        "east": {"uv": [0, 0, 2, 6], "texture": "#pipe"},
+        "west": {"uv": [0, 0, 2, 6], "texture": "#pipe"},
+        "up": {"uv": [0, 0, 2, 2], "texture": "#pipe"},
+        "down": {"uv": [0, 0, 2, 2], "texture": "#pipe"}
+      }
+    },
+    {
+      "name": "Pipe Right",
+      "from": [11, 0, 3],
+      "to": [13, 6, 5],
+      "faces": {
+        "north": {"uv": [0, 0, 2, 6], "texture": "#pipe"},
+        "south": {"uv": [0, 0, 2, 6], "texture": "#pipe"},
+        "east": {"uv": [0, 0, 2, 6], "texture": "#pipe"},
+        "west": {"uv": [0, 0, 2, 6], "texture": "#pipe"},
+        "up": {"uv": [0, 0, 2, 2], "texture": "#pipe"},
+        "down": {"uv": [0, 0, 2, 2], "texture": "#pipe"}
+      }
+    }
+  ],
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0, 1, 0], "scale": [0.82, 0.82, 0.82]},
+    "ground": {
+      "rotation": [0, 180, 0],
+      "translation": [0, 3, 0],
+      "scale": [0.5, 0.5, 0.5]
+    },
+    "fixed": {
+      "rotation": [0, 180, 0],
+      "translation": [0, 0, 0],
+      "scale": [1, 1, 1]
+    }
+  },
+  "groups": [
+    {
+      "name": "left_boot",
+      "origin": [6, 6, 7],
+      "children": ["Boot Base Left", "Ankle Joint Left", "Motor Housing Left", "Gear Decoration Left", "Pipe Left"]
+    },
+    {
+      "name": "right_boot",
+      "origin": [10, 6, 7],
+      "children": ["Boot Base Right", "Ankle Joint Right", "Motor Housing Right", "Gear Decoration Right", "Pipe Right"]
+    }
+  ]
+}

@@ -1,0 +1,211 @@
+package net.gasharaujo.soultech;
+
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import org.joml.Matrix3f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+public final class CombatPose {
+    private static final long HAMMER_DURATION = 850_000_000L;
+    private static final long CLAW_DURATION = 470_000_000L;
+    static final float HAMMER_AVATAR_SCALE = .89f;
+    // Center of the lower and middle bands of the exposed handle (model Y).
+    private static final float HAMMER_LOWER_GRIP = -5;
+    private static final float HAMMER_MIDDLE_GRIP = 4;
+    static final float HAMMER_HANDLE_CENTER_SHIFT = (8 - (HAMMER_LOWER_GRIP + HAMMER_MIDDLE_GRIP) / 2) / 16;
+    private static final Map<LivingEntity, Swing> SWINGS = new WeakHashMap<>();
+    private static final Map<HumanoidModel<?>, Boolean> STRETCHED = new WeakHashMap<>();
+
+    @COMBAT_STATE@
+
+    static boolean hammer(ItemStack main) {
+        var gear = SoulTools.gear(main);
+        return gear != null && gear.type().equals("hammer");
+    }
+
+    public static boolean hammerHeld(LivingEntity player) {
+        return !Platform.betterCombatLoaded() && hammer(player.getMainHandItem())
+                && (!player.isUsingItem() || player.getUsedItemHand() != InteractionHand.OFF_HAND);
+    }
+
+    public static boolean dualClaws(ItemStack main, ItemStack off) {
+        var right = SoulTools.gear(main);
+        var left = SoulTools.gear(off);
+        return right != null && left != null && right.claws() && left.claws();
+    }
+
+    public static Frame frame(LivingEntity player, float vanilla) {
+        ItemStack main = player.getMainHandItem();
+        if (Platform.betterCombatLoaded()) return null;
+        boolean hammer = hammerHeld(player);
+        boolean claws = SoulTools.gear(main) != null && SoulTools.gear(main).claws();
+        if (!hammer && !claws) {
+            SWINGS.remove(player);
+            return null;
+        }
+        long now = System.nanoTime();
+        Swing swing = swing(player, hammer);
+        long duration = hammer ? HAMMER_DURATION : CLAW_DURATION;
+        // The local hammer starts from the attack input itself. Vanilla swing data is
+        // still useful for the swings received from other players.
+        boolean triggered = !(hammer && player instanceof LocalPlayer)
+                && vanilla > 0 && (swing.previous == 0 || vanilla + .3f < swing.previous);
+        if (triggered) {
+            swing.start(now, duration);
+        } else if (swing.started != 0 && now - swing.started >= duration) {
+            swing.started = swing.pending ? now : 0;
+            swing.pending = false;
+        }
+        swing.previous = vanilla;
+        float progress = swing.started == 0 ? 0 : (now - swing.started) / (float) duration;
+        return new Frame(main, player.getMainArm(), hammer, progress, dualClaws(main, player.getOffhandItem()));
+    }
+
+    static void startHammer(LocalPlayer player) {
+        if (!hammerHeld(player)) return;
+        long now = System.nanoTime();
+        Swing swing = swing(player, true);
+        // One mouse click may be followed by an AttackEntityEvent in the same tick.
+        if (swing.lastInput != 0 && now - swing.lastInput < 45_000_000L) return;
+        swing.lastInput = now;
+        swing.start(now, HAMMER_DURATION);
+    }
+
+    private static Swing swing(LivingEntity player, boolean hammer) {
+        Swing swing = SWINGS.computeIfAbsent(player, entity -> new Swing());
+        if (swing.hammer != hammer) {
+            swing.started = 0;
+            swing.previous = 0;
+            swing.pending = false;
+            swing.lastInput = 0;
+            swing.hammer = hammer;
+        }
+        return swing;
+    }
+
+    public static void animate(HumanoidModel<?> model, Frame frame) {
+        if (STRETCHED.remove(model) != null) model.rightArm.yScale = model.leftArm.yScale = 1;
+        if (frame == null || !frame.hammer && frame.progress == 0) return;
+        float side = frame.arm == HumanoidArm.RIGHT ? 1 : -1;
+        ModelPart main = side == 1 ? model.rightArm : model.leftArm;
+        ModelPart off = side == 1 ? model.leftArm : model.rightArm;
+        model.body.yRot = 0;
+        main.x = -5 * side;
+        off.x = 5 * side;
+        main.z = off.z = 0;
+        if (frame.hammer) {
+            Hammer pose = hammerPose(frame);
+            aim(main, pose.grip(true));
+            aim(off, pose.grip(false));
+            STRETCHED.put(model, true);
+        } else if (frame.progress > 0) {
+            claw(main, clawStrike(frame.progress, true), side);
+            if (frame.dual) claw(off, clawStrike(frame.progress, false), -side);
+        }
+    }
+
+    private static void aim(ModelPart arm, Vector3f wrist) {
+        wrist.sub(arm.x / 16, arm.y / 16, arm.z / 16);
+        float distance = wrist.length();
+        arm.xRot = (float) Math.atan2(wrist.z, Math.hypot(wrist.x, wrist.y));
+        arm.yRot = 0;
+        arm.zRot = (float) Math.atan2(-wrist.x, wrist.y);
+        arm.yScale = Math.max(.83f, Math.min(1.16f, distance / .625f));
+    }
+
+    private static void claw(ModelPart arm, float strike, float side) {
+        arm.xRot = -.55f - .9f * strike;
+        arm.yRot = side * (-.8f + 1.8f * strike);
+        arm.zRot = side * (.45f - .65f * strike);
+    }
+
+    static Vector3f hammerModelGrip(boolean main) {
+        return new Vector3f(0, ((main ? HAMMER_LOWER_GRIP : HAMMER_MIDDLE_GRIP) - 8) / 16, 0);
+    }
+
+    public static float clawStrike(float progress, boolean main) {
+        float start = main ? 0 : .46f;
+        float time = (progress - start) / .54f;
+        return time <= 0 || time >= 1 ? 0 : (float) Math.sin(time * Math.PI);
+    }
+
+    public static Hammer hammerPose(Frame frame) {
+        float side = frame.arm == HumanoidArm.RIGHT ? 1 : -1;
+        float p = frame.progress;
+        float windup = windup(p);
+        float impact = impact(p);
+        float angle = hammerAngle(p);
+        var axis = hammerAxis(angle, -1);
+        var center = new Vector3f(-side * .20f * (1 - impact),
+                .43f - .37f * windup - .03f * impact, -.39f + .19f * windup - .06f * impact);
+        return new Hammer(center, axis, hammerRotation(angle, -1));
+    }
+
+    // Both views use the same forward, overhead-to-downward arc. The avatar's Y
+    // points down, whereas the first-person camera's Y points up.
+    static float hammerAngle(float progress) {
+        return 15 - 57 * windup(progress) + 97 * impact(progress);
+    }
+
+    private static Vector3f hammerAxis(float angle, int up) {
+        float radians = (float) Math.toRadians(angle);
+        return new Vector3f(0, up * (float) Math.cos(radians), -(float) Math.sin(radians));
+    }
+
+    static Quaternionf hammerRotation(float angle, int up) {
+        float radians = (float) Math.toRadians(angle);
+        var axis = hammerAxis(angle, up);
+        // A striking face (model X) follows the tangent of the arc.
+        var face = new Vector3f(0, -up * (float) Math.sin(radians), -(float) Math.cos(radians));
+        var depth = face.cross(axis, new Vector3f()).normalize();
+        var basis = new Matrix3f().setColumn(0, face).setColumn(1, axis).setColumn(2, depth);
+        return new Quaternionf().setFromNormalized(basis);
+    }
+
+    public static float windup(float p) {
+        return p < .28f ? ease(p / .28f) : p < .38f ? 1 : p < .56f ? 1 - ease((p - .38f) / .18f) : 0;
+    }
+
+    public static float impact(float p) {
+        return p < .38f ? 0 : p < .56f ? ease((p - .38f) / .18f) : p < .68f ? 1 : 1 - ease((p - .68f) / .32f);
+    }
+
+    private static float ease(float p) {
+        return p * p * (3 - 2 * p);
+    }
+
+    private static final class Swing {
+        long started;
+        long lastInput;
+        float previous;
+        boolean hammer;
+        boolean pending;
+
+        void start(long now, long duration) {
+            if (started == 0 || now - started >= duration) {
+                started = now;
+                pending = false;
+            } else {
+                pending = true;
+            }
+        }
+    }
+
+    public record Hammer(Vector3f center, Vector3f axis, Quaternionf rotation) {
+        Vector3f grip(boolean main) {
+            float offset = hammerModelGrip(main).y + HAMMER_HANDLE_CENTER_SHIFT;
+            return new Vector3f(center).fma(offset * HAMMER_AVATAR_SCALE, axis);
+        }
+    }
+    public record Frame(ItemStack stack, HumanoidArm arm, boolean hammer, float progress, boolean dual) {}
+
+    private CombatPose() {}
+}

@@ -1,0 +1,53 @@
+package net.gasharaujo.soultech;
+
+import net.minecraft.core.NonNullList;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.*;
+import @INPUT@;
+
+final class LavaUpgradeRecipe extends CustomRecipe {
+    @CONSTRUCTOR@
+
+    static RecipeSerializer<LavaUpgradeRecipe> serializer() { @SERIALIZER@ }
+
+    private static final int[] CORNERS = {0, 2, 6, 8};
+    private static final int[] FLUIDS = {1, 3, 5, 7};
+
+    private static int amount(@INPUT@ input) {
+        if (@WIDTH@ != 3 || @HEIGHT@ != 3 || !input.getItem(4).is(Platform.item("upgrade_base"))) return 0;
+        for (int index : CORNERS) if (!input.getItem(index).is(Items.IRON_INGOT)) return 0;
+        int filled = 0;
+        for (int index : FLUIDS) if (!input.getItem(index).isEmpty()) filled++;
+        int amount = filled == 4 ? 1000 : filled == 1 ? 4000 : 0;
+        if (amount == 0) return 0;
+        for (int index : FLUIDS) {
+            ItemStack stack = input.getItem(index);
+            if (!stack.isEmpty() && LavaFuel.craftingContainer(stack, amount, false) == null) return 0;
+        }
+        return amount;
+    }
+
+    @Override public boolean matches(@INPUT@ input, net.minecraft.world.level.Level level) { return amount(input) > 0; }
+
+    @Override public ItemStack assemble(@INPUT@ input@ASSEMBLE_ARGS@) {
+        return amount(input) > 0 ? SoulTools.item("lava_immunity_iron") : ItemStack.EMPTY;
+    }
+
+    @Override public NonNullList<ItemStack> getRemainingItems(@INPUT@ input) {
+        var remainder = NonNullList.withSize(@SIZE@, ItemStack.EMPTY);
+        int amount = amount(input);
+        if (amount == 0) return remainder;
+        for (int index : FLUIDS) {
+            ItemStack stack = input.getItem(index);
+            if (stack.isEmpty()) continue;
+            ItemStack returned = LavaFuel.craftingContainer(stack, amount, true);
+            if (returned != null) remainder.set(index, returned);
+        }
+        return remainder;
+    }
+
+    @DIMENSIONS@
+
+    @Override public RecipeSerializer<LavaUpgradeRecipe> getSerializer() { return Platform.LAVA_UPGRADE_RECIPE.get(); }
+}

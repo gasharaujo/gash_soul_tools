@@ -1,0 +1,35 @@
+{
+  "format_version": "1.10.0",
+  "animations": {
+    "animation.diamond_claws.crank": {
+      "loop": true,
+      "animation_length": 1.0,
+      "bones": {
+        "Crank Handle": {
+          "rotation": ["math.sin(query.anim_time * 360)", 0, 0]
+        }
+      }
+    },
+    "animation.diamond_claws.claw_flex": {
+      "loop": true,
+      "animation_length": 0.8,
+      "bones": {
+        "Claw 1 (Thumb)": {
+          "rotation": ["15 * math.sin(query.anim_time * 450)", 0, 0]
+        },
+        "Claw 2 (Index)": {
+          "rotation": ["20 * math.sin(query.anim_time * 450)", 0, 0]
+        },
+        "Claw 3 (Middle)": {
+          "rotation": ["22 * math.sin(query.anim_time * 450)", 0, 0]
+        },
+        "Claw 4 (Ring)": {
+          "rotation": ["20 * math.sin(query.anim_time * 450)", 0, 0]
+        },
+        "Claw 5 (Pinky)": {
+          "rotation": ["15 * math.sin(query.anim_time * 450)", 0, 0]
+        }
+      }
+    }
+  }
+}

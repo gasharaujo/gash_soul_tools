@@ -1,0 +1,28 @@
+package net.gasharaujo.soultech;
+
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.LivingEntity;
+import @API@.event.entity.player.PlayerInteractEvent;
+
+final class DrillActivity {
+    static final int START_TICKS = 1200;
+    static final int FINISH_TICKS = 5;
+
+    static void click(PlayerInteractEvent.LeftClickBlock event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        var gear = SoulTools.gear(event.getItemStack());
+        if (gear == null || !gear.drill()) return;
+        int duration = switch (event.getAction()) {
+            case START -> START_TICKS;
+            case STOP -> FINISH_TICKS;
+            case ABORT, CLIENT_HOLD -> 0;
+        };
+        BalanceNetwork.drill(player, duration);
+    }
+
+    static void finished(LivingEntity miner) {
+        if (miner instanceof ServerPlayer player) BalanceNetwork.drill(player, FINISH_TICKS);
+    }
+
+    private DrillActivity() {}
+}

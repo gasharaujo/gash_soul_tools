@@ -1,0 +1,36 @@
+package net.gasharaujo.soultech;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.server.packs.resources.SimplePreparableReloadListener;
+import net.minecraft.util.profiling.ProfilerFiller;
+
+final class AddonReload extends SimplePreparableReloadListener<JsonObject> {
+    static void register(@RELOAD_EVENT@ event) {
+        @ADD_LISTENER@
+    }
+
+    @Override
+    protected JsonObject prepare(ResourceManager manager, ProfilerFiller profiler) {
+        JsonObject definitions = new JsonObject();
+        manager.listResources("soultech/addons", id -> id.getPath().endsWith(".json")).forEach((id, resource) -> {
+            String path = id.getPath();
+            String name = id.getNamespace() + ":" + path.substring("soultech/addons/".length(), path.length() - 5);
+            try (var reader = resource.openAsReader()) {
+                definitions.add(name, JsonParser.parseReader(reader).getAsJsonObject());
+            } catch (Exception failure) {
+                org.slf4j.LoggerFactory.getLogger("soultech/addons").warn("Unable to load {}", id, failure);
+            }
+        });
+        return definitions;
+    }
+
+    @Override
+    protected void apply(JsonObject definitions, ResourceManager manager, ProfilerFiller profiler) {
+        AddonRegistry.install(definitions);
+        BoonWeights.clear();
+        var server = @API@.server.ServerLifecycleHooks.getCurrentServer();
+        if (server != null) for (var player : server.getPlayerList().getPlayers()) Platform.syncAddons(player);
+    }
+}

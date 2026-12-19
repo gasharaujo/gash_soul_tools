@@ -1,0 +1,70 @@
+package net.gasharaujo.soultech;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.Level;
+
+final class LootPlatform {
+    static ItemStack enchantedTool(ServerLevel level, ItemStack original, boolean silk, int fortune) {
+        ItemStack stack = original.copy();
+        @ENCHANT@
+        return stack;
+    }
+
+    static ItemStack smelt(ServerLevel level, ItemStack stack) {
+        @SMELT@
+    }
+
+    static ItemStack head(LivingEntity victim, String name) {
+        ItemStack head = new ItemStack(Platform.vanillaItem(name));
+        @HEAD@
+        return head;
+    }
+
+    static String dimension(Level level) { return level.dimension().@DIMENSION@.toString(); }
+
+    static boolean hasContainer(Level level, BlockPos pos) {
+        if (level.getBlockEntity(pos) instanceof Container) return true;
+        @CONTAINER_CHECK@
+    }
+
+    static void sendToTarget(Player player, GearState state, ItemStack stack) {
+        String[] target = state.magnetTarget.split(";");
+        if (target.length != 4) return;
+        BlockPos pos;
+        try { pos = new BlockPos(Integer.parseInt(target[1]), Integer.parseInt(target[2]), Integer.parseInt(target[3])); }
+        catch (NumberFormatException e) { return; }
+        Level level = player.level();
+        if (!dimension(level).equals(target[0])) {
+            if (!(level instanceof ServerLevel serverLevel)) return;
+            level = serverLevel.getServer().getLevel(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DIMENSION, @TARGET_DIMENSION@));
+        }
+        if (level == null || !level.mayInteract(player, pos)) return;
+        // The target was explicitly bound when the player visited it. Load its saved chunk on demand.
+        if (!level.hasChunkAt(pos)) level.getChunkAt(pos);
+        @CONTAINER_INSERT@
+        if (!(level.getBlockEntity(pos) instanceof Container container)) return;
+        for (int slot = 0; slot < container.getContainerSize() && !stack.isEmpty(); slot++) {
+            if (!container.canPlaceItem(slot, stack)) continue;
+            ItemStack existing = container.getItem(slot);
+            if (!existing.isEmpty() && !@SAME_STACK@(stack, existing)) continue;
+            int count = Math.min(stack.getCount(), Math.min(container.getMaxStackSize(), stack.getMaxStackSize()) - existing.getCount());
+            if (count <= 0) continue;
+            if (existing.isEmpty()) container.setItem(slot, stack.split(count));
+            else {
+                existing.grow(count);
+                stack.shrink(count);
+            }
+            container.setChanged();
+        }
+    }
+
+    private LootPlatform() {}
+}

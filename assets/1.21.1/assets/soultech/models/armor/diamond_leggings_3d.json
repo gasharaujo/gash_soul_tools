@@ -1,0 +1,196 @@
+{
+  "credit": "Steampunk leggings model - built into mod",
+  "textures": {
+    "particle": "soultech:item/diamond_leggings_frame",
+    "plate": "soultech:item/diamond_leggings_frame",
+    "gear": "soultech:item/diamond_gear",
+    "pipe": "soultech:item/diamond_pipe",
+    "joint": "soultech:item/diamond_joint",
+    "motor": "soultech:item/diamond_motor"
+  },
+  "elements": [
+    {
+      "name": "Thigh Left",
+      "from": [4, 12, 4],
+      "to": [8, 20, 8],
+      "faces": {
+        "north": {"uv": [0, 0, 4, 8], "texture": "#plate"},
+        "south": {"uv": [0, 0, 4, 8], "texture": "#plate"},
+        "east": {"uv": [0, 0, 4, 8], "texture": "#plate"},
+        "west": {"uv": [0, 0, 4, 8], "texture": "#plate"},
+        "up": {"uv": [0, 0, 4, 4], "texture": "#plate"},
+        "down": {"uv": [0, 0, 4, 4], "texture": "#plate"}
+      }
+    },
+    {
+      "name": "Thigh Right",
+      "from": [8, 12, 4],
+      "to": [12, 20, 8],
+      "faces": {
+        "north": {"uv": [0, 0, 4, 8], "texture": "#plate"},
+        "south": {"uv": [0, 0, 4, 8], "texture": "#plate"},
+        "east": {"uv": [0, 0, 4, 8], "texture": "#plate"},
+        "west": {"uv": [0, 0, 4, 8], "texture": "#plate"},
+        "up": {"uv": [0, 0, 4, 4], "texture": "#plate"},
+        "down": {"uv": [0, 0, 4, 4], "texture": "#plate"}
+      }
+    },
+    {
+      "name": "Calf Left",
+      "from": [4, 4, 4],
+      "to": [8, 12, 8],
+      "faces": {
+        "north": {"uv": [0, 0, 4, 8], "texture": "#plate"},
+        "south": {"uv": [0, 0, 4, 8], "texture": "#plate"},
+        "east": {"uv": [0, 0, 4, 8], "texture": "#plate"},
+        "west": {"uv": [0, 0, 4, 8], "texture": "#plate"},
+        "up": {"uv": [0, 0, 4, 4], "texture": "#plate"},
+        "down": {"uv": [0, 0, 4, 4], "texture": "#plate"}
+      }
+    },
+    {
+      "name": "Calf Right",
+      "from": [8, 4, 4],
+      "to": [12, 12, 8],
+      "faces": {
+        "north": {"uv": [0, 0, 4, 8], "texture": "#plate"},
+        "south": {"uv": [0, 0, 4, 8], "texture": "#plate"},
+        "east": {"uv": [0, 0, 4, 8], "texture": "#plate"},
+        "west": {"uv": [0, 0, 4, 8], "texture": "#plate"},
+        "up": {"uv": [0, 0, 4, 4], "texture": "#plate"},
+        "down": {"uv": [0, 0, 4, 4], "texture": "#plate"}
+      }
+    },
+    {
+      "name": "Hip Joint Left",
+      "from": [4, 20, 5],
+      "to": [8, 21, 7],
+      "faces": {
+        "north": {"uv": [0, 0, 4, 1], "texture": "#joint"},
+        "south": {"uv": [0, 0, 4, 1], "texture": "#joint"},
+        "east": {"uv": [0, 0, 2, 1], "texture": "#joint"},
+        "west": {"uv": [0, 0, 2, 1], "texture": "#joint"},
+        "up": {"uv": [0, 0, 4, 2], "texture": "#joint"},
+        "down": {"uv": [0, 0, 4, 2], "texture": "#joint"}
+      }
+    },
+    {
+      "name": "Hip Joint Right",
+      "from": [8, 20, 5],
+      "to": [12, 21, 7],
+      "faces": {
+        "north": {"uv": [0, 0, 4, 1], "texture": "#joint"},
+        "south": {"uv": [0, 0, 4, 1], "texture": "#joint"},
+        "east": {"uv": [0, 0, 2, 1], "texture": "#joint"},
+        "west": {"uv": [0, 0, 2, 1], "texture": "#joint"},
+        "up": {"uv": [0, 0, 4, 2], "texture": "#joint"},
+        "down": {"uv": [0, 0, 4, 2], "texture": "#joint"}
+      }
+    },
+    {
+      "name": "Knee Joint Left",
+      "from": [4, 11, 5],
+      "to": [8, 13, 7],
+      "rotation": {"origin": [6, 12, 6], "axis": "x", "angle": 0, "rescale": false},
+      "faces": {
+        "north": {"uv": [0, 0, 4, 2], "texture": "#joint"},
+        "south": {"uv": [0, 0, 4, 2], "texture": "#joint"},
+        "east": {"uv": [0, 0, 2, 2], "texture": "#joint"},
+        "west": {"uv": [0, 0, 2, 2], "texture": "#joint"},
+        "up": {"uv": [0, 0, 4, 2], "texture": "#joint"},
+        "down": {"uv": [0, 0, 4, 2], "texture": "#joint"}
+      }
+    },
+    {
+      "name": "Knee Joint Right",
+      "from": [8, 11, 5],
+      "to": [12, 13, 7],
+      "rotation": {"origin": [10, 12, 6], "axis": "x", "angle": 0, "rescale": false},
+      "faces": {
+        "north": {"uv": [0, 0, 4, 2], "texture": "#joint"},
+        "south": {"uv": [0, 0, 4, 2], "texture": "#joint"},
+        "east": {"uv": [0, 0, 2, 2], "texture": "#joint"},
+        "west": {"uv": [0, 0, 2, 2], "texture": "#joint"},
+        "up": {"uv": [0, 0, 4, 2], "texture": "#joint"},
+        "down": {"uv": [0, 0, 4, 2], "texture": "#joint"}
+      }
+    },
+    {
+      "name": "Motor Housing Left",
+      "from": [2, 14, 6],
+      "to": [4, 18, 8],
+      "faces": {
+        "north": {"uv": [0, 0, 2, 4], "texture": "#motor"},
+        "south": {"uv": [0, 0, 2, 4], "texture": "#motor"},
+        "east": {"uv": [0, 0, 2, 4], "texture": "#motor"},
+        "west": {"uv": [0, 0, 2, 4], "texture": "#motor"},
+        "up": {"uv": [0, 0, 2, 2], "texture": "#motor"},
+        "down": {"uv": [0, 0, 2, 2], "texture": "#motor"}
+      }
+    },
+    {
+      "name": "Motor Housing Right",
+      "from": [12, 14, 6],
+      "to": [14, 18, 8],
+      "faces": {
+        "north": {"uv": [0, 0, 2, 4], "texture": "#motor"},
+        "south": {"uv": [0, 0, 2, 4], "texture": "#motor"},
+        "east": {"uv": [0, 0, 2, 4], "texture": "#motor"},
+        "west": {"uv": [0, 0, 2, 4], "texture": "#motor"},
+        "up": {"uv": [0, 0, 2, 2], "texture": "#motor"},
+        "down": {"uv": [0, 0, 2, 2], "texture": "#motor"}
+      }
+    },
+    {
+      "name": "Pipe Left",
+      "from": [3, 6, 3],
+      "to": [5, 14, 5],
+      "faces": {
+        "north": {"uv": [0, 0, 2, 8], "texture": "#pipe"},
+        "south": {"uv": [0, 0, 2, 8], "texture": "#pipe"},
+        "east": {"uv": [0, 0, 2, 8], "texture": "#pipe"},
+        "west": {"uv": [0, 0, 2, 8], "texture": "#pipe"},
+        "up": {"uv": [0, 0, 2, 2], "texture": "#pipe"},
+        "down": {"uv": [0, 0, 2, 2], "texture": "#pipe"}
+      }
+    },
+    {
+      "name": "Pipe Right",
+      "from": [11, 6, 3],
+      "to": [13, 14, 5],
+      "faces": {
+        "north": {"uv": [0, 0, 2, 8], "texture": "#pipe"},
+        "south": {"uv": [0, 0, 2, 8], "texture": "#pipe"},
+        "east": {"uv": [0, 0, 2, 8], "texture": "#pipe"},
+        "west": {"uv": [0, 0, 2, 8], "texture": "#pipe"},
+        "up": {"uv": [0, 0, 2, 2], "texture": "#pipe"},
+        "down": {"uv": [0, 0, 2, 2], "texture": "#pipe"}
+      }
+    }
+  ],
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0, -1.5, 0], "scale": [0.76, 0.76, 0.76]},
+    "ground": {
+      "rotation": [0, 180, 0],
+      "translation": [0, 3, 0],
+      "scale": [0.5, 0.5, 0.5]
+    },
+    "fixed": {
+      "rotation": [0, 180, 0],
+      "translation": [0, 0, 0],
+      "scale": [1, 1, 1]
+    }
+  },
+  "groups": [
+    {
+      "name": "left_leg",
+      "origin": [6, 12, 6],
+      "children": ["Thigh Left", "Calf Left", "Hip Joint Left", "Knee Joint Left", "Motor Housing Left", "Pipe Left"]
+    },
+    {
+      "name": "right_leg",
+      "origin": [10, 12, 6],
+      "children": ["Thigh Right", "Calf Right", "Hip Joint Right", "Knee Joint Right", "Motor Housing Right", "Pipe Right"]
+    }
+  ]
+}

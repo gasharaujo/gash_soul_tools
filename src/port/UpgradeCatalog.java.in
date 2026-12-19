@@ -1,0 +1,97 @@
+package net.gasharaujo.soultech;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+final class UpgradeCatalog {
+    record Upgrade(String id, String kind, String category, int level, boolean soul, boolean levelled, String damageType,
+                   Map<String, Double> values) {
+        Upgrade(String id, String kind, String category, int level, boolean soul, boolean levelled, String damageType) {
+            this(id, kind, category, level, soul, levelled, damageType, Map.of());
+        }
+
+        double value(String name, double fallback) { return values.getOrDefault(name, fallback); }
+        boolean fits(Catalog.Gear gear) {
+            if (gear == null || !soul && tier() > gear.tier()) return false;
+            return switch (category) {
+                case "weapon" -> !gear.armor() && !gear.drill();
+                case "drill" -> gear.drill();
+                case "armor" -> gear.armor();
+                case "tool" -> !gear.armor();
+                default -> true;
+            };
+        }
+
+        int tier() {
+            if (soul) return 6;
+            if (kind.equals("speed_cap")) return 1;
+            if (!damageType.isEmpty()) return 2;
+            return Math.min(5, level + 1);
+        }
+
+        int color() {
+            int base = soul ? 0x72CFFF : switch (level) {
+                case 1 -> 0xDDE8F3;
+                case 2 -> 0xFFD354;
+                case 3 -> 0x69D5C2;
+                default -> 0x91788D;
+            };
+            int hash = kind.hashCode();
+            int red = ((base >> 16 & 255) * 3 + (64 + (hash >>> 16 & 127)) * 2) / 5;
+            int green = ((base >> 8 & 255) * 3 + (64 + (hash >>> 8 & 127)) * 2) / 5;
+            int blue = ((base & 255) * 3 + (64 + (hash & 127)) * 2) / 5;
+            return red << 16 | green << 8 | blue;
+        }
+    }
+
+    private static final Map<String, Upgrade> REGISTRY = new LinkedHashMap<>();
+    static {
+        var upgrades = List.of(
+            @ENTRIES@
+        );
+        for (Upgrade upgrade : upgrades) REGISTRY.put(upgrade.id(), upgrade);
+        legacy("speed_stone", "speed_cap", "drill", 1);
+
+    }
+
+    private static void legacy(String id, String kind, String category, int level) {
+        REGISTRY.put(id, new Upgrade(id, kind, category, level, false, true, ""));
+    }
+
+    static List<String> ids() { return List.copyOf(REGISTRY.keySet()); }
+    static Upgrade get(String id) {
+        Upgrade upgrade = REGISTRY.get(id);
+        return upgrade == null ? AddonRegistry.upgrade(id) : upgrade;
+    }
+    static String canonical(String id) {
+        return switch (id) {
+            case "speed_nether_star" -> "speed_netherite";
+            case "fortune_lapis" -> "fortune_iron";
+            case "fortune_rabbit" -> "fortune_gold";
+            default -> id;
+        };
+    }
+    static boolean deprecated(String id) { return !id.equals(canonical(id)); }
+    static boolean soul(String id) { return get(id) != null && get(id).soul(); }
+
+    static String soulResult(String id) {
+        if (id.contains(":")) {
+            String result = AddonRegistry.soulResult(id);
+            return soul(result) ? result : "";
+        }
+        Upgrade upgrade = get(id);
+        if (upgrade == null || upgrade.soul() || upgrade.kind().equals("speed_cap")) return "";
+        if (upgrade.kind().equals("damage_type") || !upgrade.levelled() || upgrade.level() == 4) return upgrade.kind() + "_soul";
+        return "";
+    }
+
+    static String precursor(String id) {
+        Upgrade upgrade = get(id);
+        if (upgrade == null || !upgrade.soul()) return "";
+        if (upgrade.kind().equals("damage_type")) return "damage_type_igneous";
+        return upgrade.kind() + (upgrade.levelled() ? "_netherite" : "_iron");
+    }
+
+    private UpgradeCatalog() {}
+}

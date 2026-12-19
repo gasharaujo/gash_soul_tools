@@ -1,0 +1,27 @@
+package net.gasharaujo.soultech;
+
+import java.lang.reflect.Proxy;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+
+final class SophisticatedFuel {
+    static boolean consume(Player player) {
+        try {
+            Class<?> provider = Class.forName("net.p3pp3rf1y.sophisticatedbackpacks.util.PlayerInventoryProvider");
+            Class<?> consumer = Class.forName(provider.getName() + "$BackpackInventorySlotConsumer");
+            Object callback = Proxy.newProxyInstance(consumer.getClassLoader(), new Class<?>[]{consumer},
+                    (proxy, method, args) -> method.getName().equals("accept") && drain(player, (ItemStack) args[0]));
+            return (boolean) provider.getMethod("runOnBackpacks", Player.class, consumer)
+                    .invoke(provider.getMethod("get").invoke(null), player, callback);
+        } catch (ReflectiveOperationException | LinkageError ignored) { return false; }
+    }
+
+    private static boolean drain(Player player, ItemStack stack) throws ReflectiveOperationException {
+        Class<?> wrapper = Class.forName("net.p3pp3rf1y.sophisticatedbackpacks.backpack.wrapper.BackpackWrapper");
+        Object backpack = wrapper.getMethod("fromStack", ItemStack.class).invoke(null, stack);
+        var fluid = (java.util.Optional<?>) backpack.getClass().getMethod("getFluidHandler").invoke(backpack);
+        if (fluid.isEmpty()) return false;
+        @DRAIN@
+    }
+}

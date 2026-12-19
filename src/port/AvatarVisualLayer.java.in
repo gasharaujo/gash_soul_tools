@@ -1,0 +1,94 @@
+package net.gasharaujo.soultech;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import @API@.client.event.EntityRenderersEvent;
+@AVATAR_IMPORTS@
+
+final class AvatarVisualLayer extends RenderLayer<@AVATAR_GENERICS@> {
+    @AVATAR_FIELDS@
+
+    private AvatarVisualLayer(@AVATAR_PARENT@ renderer) {
+        super(renderer);
+    }
+
+    static void layers(EntityRenderersEvent.AddLayers event) {
+        for (var skin : event.getSkins()) {
+            @AVATAR_PARENT@ renderer = event.@AVATAR_GET_RENDERER@(skin);
+            if (renderer != null) renderer.addLayer(new AvatarVisualLayer(renderer));
+        }
+    }
+
+    @AVATAR_RENDER@
+
+    private void outfit(PoseStack poses, @VISUAL_OUTPUT@ output, int light, ItemStack head, ItemStack chest,
+                        ItemStack legs, ItemStack feet, ItemVisuals.Crank crank, CombatPose.Frame combat, long tick, float partialTick) {
+        var model = getParentModel();
+        plates(poses, output, light, model.head, head, EquipmentSlot.HEAD, 0, -.21, .025);
+        plates(poses, output, light, model.body, chest, EquipmentSlot.CHEST, 1, .32, 0);
+        plates(poses, output, light, model.leftArm, chest, EquipmentSlot.CHEST, 2, .11, 0);
+        plates(poses, output, light, model.rightArm, chest, EquipmentSlot.CHEST, 2, .11, 0);
+        plates(poses, output, light, model.leftLeg, legs, EquipmentSlot.LEGS, 3, .32, 0);
+        plates(poses, output, light, model.rightLeg, legs, EquipmentSlot.LEGS, 3, .32, 0);
+        plates(poses, output, light, model.leftLeg, feet, EquipmentSlot.FEET, 4, .60, 0);
+        plates(poses, output, light, model.rightLeg, feet, EquipmentSlot.FEET, 4, .60, 0);
+        if (combat != null && combat.hammer()) {
+            var pose = CombatPose.hammerPose(combat);
+            poses.pushPose();
+            poses.translate(pose.center().x, pose.center().y, pose.center().z);
+            @HAMMER_ROTATE@
+            poses.scale(CombatPose.HAMMER_AVATAR_SCALE, CombatPose.HAMMER_AVATAR_SCALE, CombatPose.HAMMER_AVATAR_SCALE);
+            poses.translate(0, CombatPose.HAMMER_HANDLE_CENTER_SHIFT, 0);
+            var minecraft = Minecraft.getInstance();
+            var stack = combat.stack();
+            @HAMMER_DRAW@
+            poses.popPose();
+        }
+        if (crank == null) return;
+
+        // The player model uses positive Z for the back, including when crouching.
+        if (crank.windable()) {
+            draw(poses, output, light, model.body, crank.model(), .02, .35, .19, 0);
+            draw(poses, output, light, model.body, crank.model() + 1, .02, .35, .415,
+                    VisualMotion.crankAngle(crank.ready(), tick, partialTick));
+        } else {
+            draw(poses, output, light, model.body, crank.model(), .02, .35, .30, 0);
+        }
+    }
+
+    private static void plates(PoseStack poses, @VISUAL_OUTPUT@ output, int light, ModelPart anchor, ItemStack stack,
+                               EquipmentSlot slot, int mesh, double y, double z) {
+        if (stack.isEmpty()) return;
+        Catalog.Gear frame = SoulTools.gear(stack);
+        if (frame == null || !frame.armor() || Equipment.slot(frame) != slot) return;
+        draw(poses, output, light, anchor, VisualMotion.WORN + frame.tier() * 8 + mesh, 0, y, z, 0);
+        if (mesh == 0 && SoulTools.state(stack).chamber > 0) {
+            var parts = ItemVisuals.mesh(VisualMotion.HELMET_CHAMBER, stack);
+            draw(poses, output, light, anchor, parts, 0, y, z, 0);
+        }
+    }
+
+    private static void draw(PoseStack poses, @VISUAL_OUTPUT@ output, int light, ModelPart anchor, int mesh,
+                             double x, double y, double z, float rotation) {
+        draw(poses, output, light, anchor, ItemVisuals.mesh(mesh), x, y, z, rotation);
+    }
+
+    private static void draw(PoseStack poses, @VISUAL_OUTPUT@ output, int light, ModelPart anchor, ItemStack stack,
+                             double x, double y, double z, float rotation) {
+        if (!anchor.visible) return;
+        poses.pushPose();
+        anchor.translateAndRotate(poses);
+        poses.translate(x, y, z);
+        @AVATAR_ROTATE@
+        Minecraft minecraft = Minecraft.getInstance();
+        @VISUAL_DRAW@
+        poses.popPose();
+    }
+}

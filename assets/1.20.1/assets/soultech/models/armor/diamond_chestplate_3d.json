@@ -1,0 +1,183 @@
+{
+  "credit": "Steampunk armor model - built into mod",
+  "textures": {
+    "particle": "soultech:item/diamond_chestplate_frame",
+    "plate": "soultech:item/diamond_chestplate_frame",
+    "gear": "soultech:item/diamond_gear",
+    "pipe": "soultech:item/diamond_pipe",
+    "crank": "soultech:item/stone_crank",
+    "motor": "soultech:item/diamond_motor",
+    "soul_core": "soultech:item/soul_core"
+  },
+  "elements": [
+    {
+      "name": "Chest Plate Front",
+      "from": [4, 8, 6],
+      "to": [12, 20, 7.5],
+      "faces": {
+        "north": {"uv": [0, 0, 8, 12], "texture": "#plate"},
+        "south": {"uv": [0, 0, 8, 12], "texture": "#plate"},
+        "east": {"uv": [0, 0, 1.5, 12], "texture": "#plate"},
+        "west": {"uv": [0, 0, 1.5, 12], "texture": "#plate"},
+        "up": {"uv": [0, 0, 8, 1.5], "texture": "#plate"},
+        "down": {"uv": [0, 0, 8, 1.5], "texture": "#plate"}
+      }
+    },
+    {
+      "name": "Chest Plate Back",
+      "from": [4, 8, 8.5],
+      "to": [12, 20, 10],
+      "faces": {
+        "north": {"uv": [0, 0, 8, 12], "texture": "#plate"},
+        "south": {"uv": [0, 0, 8, 12], "texture": "#plate"},
+        "east": {"uv": [0, 0, 1.5, 12], "texture": "#plate"},
+        "west": {"uv": [0, 0, 1.5, 12], "texture": "#plate"},
+        "up": {"uv": [0, 0, 8, 1.5], "texture": "#plate"},
+        "down": {"uv": [0, 0, 8, 1.5], "texture": "#plate"}
+      }
+    },
+    {
+      "name": "Shoulder Pad Left",
+      "from": [0, 8, 4],
+      "to": [4, 14, 12],
+      "faces": {
+        "north": {"uv": [0, 0, 4, 6], "texture": "#plate"},
+        "south": {"uv": [0, 0, 4, 6], "texture": "#plate"},
+        "east": {"uv": [0, 0, 8, 6], "texture": "#plate"},
+        "west": {"uv": [0, 0, 8, 6], "texture": "#plate"},
+        "up": {"uv": [0, 0, 4, 8], "texture": "#plate"},
+        "down": {"uv": [0, 0, 4, 8], "texture": "#plate"}
+      }
+    },
+    {
+      "name": "Shoulder Pad Right",
+      "from": [12, 8, 4],
+      "to": [16, 14, 12],
+      "faces": {
+        "north": {"uv": [0, 0, 4, 6], "texture": "#plate"},
+        "south": {"uv": [0, 0, 4, 6], "texture": "#plate"},
+        "east": {"uv": [0, 0, 8, 6], "texture": "#plate"},
+        "west": {"uv": [0, 0, 8, 6], "texture": "#plate"},
+        "up": {"uv": [0, 0, 4, 8], "texture": "#plate"},
+        "down": {"uv": [0, 0, 4, 8], "texture": "#plate"}
+      }
+    },
+    {
+      "name": "Back Motor Housing",
+      "from": [5, 10, 8.5],
+      "to": [11, 18, 10.5],
+      "faces": {
+        "north": {"uv": [0, 0, 6, 8], "texture": "#motor"},
+        "south": {"uv": [0, 0, 6, 8], "texture": "#motor"},
+        "east": {"uv": [0, 0, 2, 8], "texture": "#motor"},
+        "west": {"uv": [0, 0, 2, 8], "texture": "#motor"},
+        "up": {"uv": [0, 0, 6, 2], "texture": "#motor"},
+        "down": {"uv": [0, 0, 6, 2], "texture": "#motor"}
+      }
+    },
+    {
+      "name": "Back Crank Handle",
+      "from": [11, 13, 9],
+      "to": [14, 15, 11],
+      "rotation": {"origin": [11, 14, 10], "axis": "z", "angle": 0, "rescale": false},
+      "faces": {
+        "north": {"uv": [0, 0, 3, 2], "texture": "#crank"},
+        "east": {"uv": [0, 0, 2, 2], "texture": "#crank"},
+        "south": {"uv": [0, 0, 3, 2], "texture": "#crank"},
+        "west": {"uv": [0, 0, 2, 2], "texture": "#crank"},
+        "up": {"uv": [0, 0, 3, 2], "texture": "#crank"},
+        "down": {"uv": [0, 0, 3, 2], "texture": "#crank"}
+      }
+    },
+    {
+      "name": "Gear Decoration 1",
+      "from": [6, 12, 6.5],
+      "to": [8, 14, 7],
+      "faces": {
+        "north": {"uv": [0, 0, 2, 2], "texture": "#gear"},
+        "south": {"uv": [0, 0, 2, 2], "texture": "#gear"},
+        "east": {"uv": [0, 0, 0.5, 2], "texture": "#gear"},
+        "west": {"uv": [0, 0, 0.5, 2], "texture": "#gear"},
+        "up": {"uv": [0, 0, 2, 0.5], "texture": "#gear"},
+        "down": {"uv": [0, 0, 2, 0.5], "texture": "#gear"}
+      }
+    },
+    {
+      "name": "Gear Decoration 2",
+      "from": [10, 12, 6.5],
+      "to": [12, 14, 7],
+      "faces": {
+        "north": {"uv": [0, 0, 2, 2], "texture": "#gear"},
+        "south": {"uv": [0, 0, 2, 2], "texture": "#gear"},
+        "east": {"uv": [0, 0, 0.5, 2], "texture": "#gear"},
+        "west": {"uv": [0, 0, 0.5, 2], "texture": "#gear"},
+        "up": {"uv": [0, 0, 2, 0.5], "texture": "#gear"},
+        "down": {"uv": [0, 0, 2, 0.5], "texture": "#gear"}
+      }
+    },
+    {
+      "name": "Pipe Left",
+      "from": [2, 10, 6.5],
+      "to": [4, 18, 7],
+      "faces": {
+        "north": {"uv": [0, 0, 2, 8], "texture": "#pipe"},
+        "south": {"uv": [0, 0, 2, 8], "texture": "#pipe"},
+        "east": {"uv": [0, 0, 0.5, 8], "texture": "#pipe"},
+        "west": {"uv": [0, 0, 0.5, 8], "texture": "#pipe"},
+        "up": {"uv": [0, 0, 2, 0.5], "texture": "#pipe"},
+        "down": {"uv": [0, 0, 2, 0.5], "texture": "#pipe"}
+      }
+    },
+    {
+      "name": "Pipe Right",
+      "from": [12, 10, 6.5],
+      "to": [14, 18, 7],
+      "faces": {
+        "north": {"uv": [0, 0, 2, 8], "texture": "#pipe"},
+        "south": {"uv": [0, 0, 2, 8], "texture": "#pipe"},
+        "east": {"uv": [0, 0, 0.5, 8], "texture": "#pipe"},
+        "west": {"uv": [0, 0, 0.5, 8], "texture": "#pipe"},
+        "up": {"uv": [0, 0, 2, 0.5], "texture": "#pipe"},
+        "down": {"uv": [0, 0, 2, 0.5], "texture": "#pipe"}
+      }
+    },
+    {
+      "name": "Soul Core",
+      "from": [7, 14, 6],
+      "to": [9, 16, 6.5],
+      "faces": {
+        "north": {"uv": [0, 0, 2, 2], "texture": "#soul_core"},
+        "south": {"uv": [0, 0, 2, 2], "texture": "#soul_core"},
+        "east": {"uv": [0, 0, 0.5, 2], "texture": "#soul_core"},
+        "west": {"uv": [0, 0, 0.5, 2], "texture": "#soul_core"},
+        "up": {"uv": [0, 0, 2, 0.5], "texture": "#soul_core"},
+        "down": {"uv": [0, 0, 2, 0.5], "texture": "#soul_core"}
+      }
+    }
+  ],
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0, -2, 0], "scale": [0.78, 0.78, 0.78]},
+    "ground": {
+      "rotation": [0, 180, 0],
+      "translation": [0, 3, 0],
+      "scale": [0.5, 0.5, 0.5]
+    },
+    "fixed": {
+      "rotation": [0, 180, 0],
+      "translation": [0, 0, 0],
+      "scale": [1, 1, 1]
+    }
+  },
+  "groups": [
+    {
+      "name": "crank_parts",
+      "origin": [11, 14, 10],
+      "children": ["Back Crank Handle"]
+    },
+    {
+      "name": "gears",
+      "origin": [7, 13, 6.75],
+      "children": ["Gear Decoration 1", "Gear Decoration 2"]
+    }
+  ]
+}

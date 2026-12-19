@@ -1,0 +1,16 @@
+package net.gasharaujo.soultech.mixin;
+
+import net.gasharaujo.soultech.EquipmentCompatibility;
+import net.minecraft.nbt.CompoundTag;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(targets = "net.minecraft.nbt.CompoundTag$1")
+abstract class SavedEquipmentMixin {
+    @Inject(method = {@LOAD@}, at = @At("RETURN"), remap = false)
+    private void soultech$upgradeEquipment(CallbackInfoReturnable<CompoundTag> callback) {
+        EquipmentCompatibility.migrate(callback.getReturnValue());
+    }
+}

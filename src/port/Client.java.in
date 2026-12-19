@@ -1,20 +1,90 @@
 package net.gasharaujo.soultech;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.KeyMapping;
 import net.minecraft.network.chat.Component;
 import @BUS@.IEventBus;
 @IMPORTS@
 
 final class Client {
     private static final String[] ICONS = {"empty", "quarter", "half", "three_quarters", "full"};
+    private static final java.util.Map<String, KeyMapping> UPGRADE_KEYS = new java.util.LinkedHashMap<>();
+    private static boolean phasing;
+    private static int pendingControls = -1;
 
     static void register(IEventBus bus) {
+        ItemVisuals.register(bus);
         @REGISTER@
+        @KEY_REGISTER@
     }
 
-    @MODELS@
-
     @SMOKE@
+
+    private static void upgradeKeys(@API@.client.event.RegisterKeyMappingsEvent event) {
+        @KEY_CATEGORY@
+        KeyMapping checklist = new KeyMapping("key.soultech.boss_checklist", com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.b").getValue(), category);
+        UPGRADE_KEYS.put("boss_checklist", checklist);
+        event.register(checklist);
+        for (String kind : UpgradeEffects.CONTROL_KEYS) {
+            KeyMapping key = new KeyMapping("key.soultech." + kind, com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(), category);
+            UPGRADE_KEYS.put(kind, key);
+            event.register(key);
+        }
+    }
+
+    private static void upgradeTick(@CLIENT_TICK@ event) {
+        @CLIENT_TICK_CHECK@
+        Minecraft client = Minecraft.getInstance();
+        var player = client.player;
+        if (player == null) { phasing = false; return; }
+        if (pendingControls >= 0) {
+            UpgradeEffects.applyControls(player, pendingControls);
+            pendingControls = -1;
+        }
+        for (var entry : UPGRADE_KEYS.entrySet()) while (entry.getValue().consumeClick()) {
+            String kind = entry.getKey();
+            if (kind.equals("boss_checklist")) {
+                BalanceNetwork.toggle(kind, true);
+                continue;
+            }
+            boolean defaultEnabled = !kind.equals("phase");
+            boolean active = !UpgradeEffects.enabled(player, kind, defaultEnabled);
+            player.getPersistentData().putInt("soultech_toggle_" + kind, active ? 1 : 0);
+            BalanceNetwork.toggle(kind, active);
+        }
+        boolean phase = UpgradeEffects.enabled(player, "phase", false) && UpgradeEffects.hasArmor(player, "phase");
+        if (phase) player.noPhysics = true;
+        else if (phasing && !player.isSpectator()) player.noPhysics = false;
+        phasing = phase;
+        if (player.getAbilities().flying && UpgradeEffects.soulArmor(player, "flight")
+                && UpgradeEffects.enabled(player, "flight_drift", true)) {
+            boolean moving = client.options.keyUp.isDown() || client.options.keyDown.isDown()
+                    || client.options.keyLeft.isDown() || client.options.keyRight.isDown();
+            var velocity = player.getDeltaMovement();
+            player.setDeltaMovement(moving ? velocity.x : 0,
+                    client.options.keyJump.isDown() || client.options.keyShift.isDown() ? velocity.y : 0, moving ? velocity.z : 0);
+        }
+    }
+
+    static void bosses(String rows) {
+        Minecraft client = Minecraft.getInstance();
+        client.execute(() -> @OPEN_BOSS_SCREEN@);
+    }
+
+    static void controls(int bits) { pendingControls = bits; }
+
+    private static void airSwing(@API@.event.entity.player.PlayerInteractEvent.LeftClickEmpty event) {
+        if (Minecraft.getInstance().player == event.getEntity() && UpgradeEffects.weaponAmount(event.getEntity(), "air_slash", .2) > 0)
+            BalanceNetwork.toggle("air_slash", true);
+    }
+
+    private static void lavaFog(@API@.client.event.ViewportEvent.RenderFog event) {
+        var player = Minecraft.getInstance().player;
+        if (player == null || !event.getType().toString().equalsIgnoreCase("LAVA") || !UpgradeEffects.soulArmor(player, "lava_immunity")) return;
+        event.setNearPlaneDistance(8);
+        event.setFarPlaneDistance(96);
+        @FOG_CANCEL@
+    }
 
     private static void draw(@GRAPHICS@ graphics) {
         Minecraft minecraft = Minecraft.getInstance();

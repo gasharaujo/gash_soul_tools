@@ -1,0 +1,26 @@
+{
+  "format_version": "1.10.0",
+  "animations": {
+    "animation.diamond_chestplate.crank": {
+      "loop": true,
+      "animation_length": 1.0,
+      "bones": {
+        "Back Crank Handle": {
+          "rotation": ["math.sin(query.anim_time * 360)", 0, 0]
+        }
+      }
+    },
+    "animation.diamond_chestplate.gears": {
+      "loop": true,
+      "animation_length": 2.0,
+      "bones": {
+        "Gear Decoration 1": {
+          "rotation": [0, 0, "math.sin(query.anim_time * 360)"]
+        },
+        "Gear Decoration 2": {
+          "rotation": [0, 0, "math.sin(query.anim_time * 360 + 180)"]
+        }
+      }
+    }
+  }
+}

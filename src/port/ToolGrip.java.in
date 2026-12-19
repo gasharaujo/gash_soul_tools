@@ -1,0 +1,207 @@
+package net.gasharaujo.soultech;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.HitResult;
+import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import @API@.client.event.InputEvent;
+import @API@.client.event.RenderHandEvent;
+import @API@.client.extensions.common.IClientItemExtensions;
+import @API@.event.entity.player.AttackEntityEvent;
+import @BUS@.IEventBus;
+@GRIP_IMPORTS@
+
+final class ToolGrip {
+    private static final float HAMMER_FIRST_PERSON_SCALE = .57f;
+    static void register(IEventBus bus) {
+        var game = @GAME_BUS@;
+        game.addListener(ToolGrip::click);
+        game.addListener(ToolGrip::attack);
+        game.addListener(ToolGrip::hands);
+        @REGISTER_GRIP@
+    }
+
+    static final IClientItemExtensions EXTENSION = new IClientItemExtensions() {
+        @Override
+        public HumanoidModel.ArmPose getArmPose(LivingEntity entity, InteractionHand hand, ItemStack stack) {
+            return hand == InteractionHand.MAIN_HAND && (CombatPose.hammerHeld(entity)
+                    || entity.getOffhandItem().isEmpty() && twoHanded(stack))
+                    ? HumanoidModel.ArmPose.CROSSBOW_HOLD : null;
+        }
+    };
+
+    static boolean twoHanded(ItemStack stack) {
+        var gear = SoulTools.gear(stack);
+        return gear != null && (gear.drill() || gear.type().equals("hammer"));
+    }
+
+    private static void click(InputEvent.InteractionKeyMappingTriggered event) {
+        if (!event.isAttack()) return;
+        var minecraft = Minecraft.getInstance();
+        if (minecraft.player == null) return;
+        CombatPose.startHammer(minecraft.player);
+        if (minecraft.hitResult == null || minecraft.hitResult.getType() != HitResult.Type.BLOCK) return;
+        var frame = SoulTools.gear(minecraft.player.getMainHandItem());
+        if (frame != null && frame.drill()) event.setSwingHand(false);
+    }
+
+    private static void attack(AttackEntityEvent event) {
+        if (event.getEntity() instanceof LocalPlayer player) CombatPose.startHammer(player);
+    }
+
+    private static void hands(RenderHandEvent event) {
+        var minecraft = Minecraft.getInstance();
+        var player = minecraft.player;
+        var stack = event.getItemStack();
+        if (player == null || player.isScoping()) return;
+        boolean hammerHeld = CombatPose.hammerHeld(player);
+        if (hammerHeld && event.getHand() == InteractionHand.OFF_HAND) {
+            event.setCanceled(true);
+            return;
+        }
+        CombatPose.Frame combat = CombatPose.frame(player, @PLAYER_SWING@);
+        if (combat != null && !combat.hammer() && SoulTools.gear(stack) != null && SoulTools.gear(stack).claws()) {
+            claws(event, minecraft, player, stack, combat);
+            return;
+        }
+        if (event.getHand() != InteractionHand.MAIN_HAND || !twoHanded(stack)) return;
+        if (CombatPose.hammer(stack) && !hammerHeld) return;
+
+        var frame = SoulTools.gear(stack);
+        boolean free = player.getOffhandItem().isEmpty();
+        boolean right = player.getMainArm() == HumanoidArm.RIGHT;
+        boolean drill = frame.drill();
+        float side = right ? 1 : -1;
+        var poses = event.getPoseStack();
+        var output = event.@HAND_OUTPUT@();
+        int light = event.getPackedLight();
+        event.setCanceled(true);
+
+        if (!drill) {
+            hammer(minecraft, player, poses, output, light, stack, right, event.getEquipProgress(),
+                    combat == null ? 0 : combat.progress());
+            return;
+        }
+
+        poses.pushPose();
+        poses.translate((.05 + (free ? 0 : .32)) * side, -.30 - event.getEquipProgress() * .55, -1.02);
+        rotate(poses, Axis.YP, 18 * side);
+        rotate(poses, Axis.XP, 27);
+        if (!player.isInvisible()) {
+            hand(minecraft, player, poses, output, light, right, .19 * side, -.16, .19);
+            if (free) hand(minecraft, player, poses, output, light, !right, -.22 * side, -.06, .02);
+        }
+        renderHeld(minecraft, player, poses, output, light, stack, right,
+                right ? ItemDisplayContext.FIRST_PERSON_RIGHT_HAND : ItemDisplayContext.FIRST_PERSON_LEFT_HAND);
+        poses.popPose();
+    }
+
+    private static void hammer(Minecraft minecraft, LocalPlayer player, PoseStack poses, @GRIP_OUTPUT@ output, int light,
+                               ItemStack stack, boolean right, float equip, float progress) {
+        float side = right ? 1 : -1;
+        float windup = CombatPose.windup(progress);
+        float impact = CombatPose.impact(progress);
+        float x = side * .26f * (1 - impact);
+        float y = -.33f + .43f * windup - .10f * impact - equip * .55f;
+        float z = -1.58f + .06f * windup - .25f * impact;
+        var swing = CombatPose.hammerRotation(CombatPose.hammerAngle(progress), 1);
+        // As in third person, the weapon pivots between the two grips.
+        var rig = new Matrix4f().translation(x, y, z).rotate(swing).scale(HAMMER_FIRST_PERSON_SCALE)
+                .translate(0, CombatPose.HAMMER_HANDLE_CENTER_SHIFT, 0);
+        if (!player.isInvisible()) {
+            hammerHand(minecraft, player, poses, output, light, right,
+                    rig.transformPosition(CombatPose.hammerModelGrip(true)));
+            hammerHand(minecraft, player, poses, output, light, !right,
+                    rig.transformPosition(CombatPose.hammerModelGrip(false)));
+        }
+
+        poses.pushPose();
+        poses.translate(x, y, z);
+        rotate(poses, swing);
+        poses.scale(HAMMER_FIRST_PERSON_SCALE, HAMMER_FIRST_PERSON_SCALE, HAMMER_FIRST_PERSON_SCALE);
+        poses.translate(0, CombatPose.HAMMER_HANDLE_CENTER_SHIFT, 0);
+        renderHeld(minecraft, player, poses, output, light, stack, right, ItemDisplayContext.NONE);
+        poses.popPose();
+    }
+
+    private static void claws(RenderHandEvent event, Minecraft minecraft, LocalPlayer player, ItemStack stack,
+                              CombatPose.Frame combat) {
+        boolean main = event.getHand() == InteractionHand.MAIN_HAND;
+        boolean right = (player.getMainArm() == HumanoidArm.RIGHT) == main;
+        float side = right ? 1 : -1;
+        float stroke = CombatPose.clawStrike(combat.progress(), main);
+        var poses = event.getPoseStack();
+        var output = event.@HAND_OUTPUT@();
+        int light = event.getPackedLight();
+        event.setCanceled(true);
+        poses.pushPose();
+        poses.translate(side * (.58 - stroke * .95), -.55 + stroke * .32 - event.getEquipProgress() * .55,
+                -.95 - stroke * .10);
+        rotate(poses, Axis.YP, side * (40 - stroke * 115));
+        rotate(poses, Axis.XP, -25);
+        rotate(poses, Axis.ZP, side * (20 - stroke * 55));
+        if (!player.isInvisible()) hand(minecraft, player, poses, output, light, right, 0, 0, 0);
+        // Match the wrist orientation used to draw the arm. The cuff extends back along the forearm.
+        rotate(poses, Axis.ZP, 32 * side);
+        rotate(poses, Axis.XP, -56);
+        poses.scale(.55f, .55f, .55f);
+        renderHeld(minecraft, player, poses, output, light, stack, right, ItemDisplayContext.NONE);
+        poses.popPose();
+    }
+
+    private static void renderHeld(Minecraft minecraft, LocalPlayer player, PoseStack poses, @GRIP_OUTPUT@ output,
+                                   int light, ItemStack stack, boolean right, ItemDisplayContext context) {
+        @HELD_RENDER@
+    }
+
+    private static void hand(Minecraft minecraft, LocalPlayer player, PoseStack poses, @GRIP_OUTPUT@ output, int light,
+                             boolean right, double x, double y, double z) {
+        float side = right ? 1 : -1;
+        poses.pushPose();
+        poses.translate(x, y, z);
+        rotate(poses, Axis.ZP, 32 * side);
+        rotate(poses, Axis.XP, -56);
+        // The avatar renderer starts at the shoulder. Place the wrist on the grip.
+        poses.translate(side * .355, -.69, 0);
+        @ARM_RENDER@
+        poses.popPose();
+    }
+
+    private static void hammerHand(Minecraft minecraft, LocalPlayer player, PoseStack poses, @GRIP_OUTPUT@ output,
+                                   int light, boolean right, Vector3f wrist) {
+        float side = right ? 1 : -1;
+        var direction = new Vector3f(wrist).sub(side * .52f, -.91f, -.33f);
+        float length = direction.length();
+        if (length < .001f) return;
+        direction.normalize();
+        var rotation = new Quaternionf().rotationTo(0, 1, 0, direction.x, direction.y, direction.z);
+        poses.pushPose();
+        poses.translate(wrist.x, wrist.y, wrist.z);
+        @GRIP_QUAT@
+        poses.scale(1, Math.max(.76f, Math.min(1.45f, length / .62f)), 1);
+        poses.translate(side * .42, -.62, 0);
+        @ARM_RENDER@
+        poses.popPose();
+    }
+
+    private static void rotate(PoseStack poses, Axis axis, float degrees) {
+        @GRIP_ROTATE@
+    }
+
+    private static void rotate(PoseStack poses, Quaternionf rotation) {
+        @GRIP_QUAT@
+    }
+
+    private ToolGrip() {}
+}

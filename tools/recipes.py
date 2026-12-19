@@ -1,6 +1,7 @@
 """Crafting, smithing and block data shared by the four ports."""
 import json
 from pathlib import Path
+from upgrades import KINDS, DAMAGE_TYPES, TIERS, material_tier
 
 
 def namespaced(value):
@@ -30,12 +31,15 @@ def generate_data(root: Path, port: str):
     def result(item):
         return {"item" if legacy else "id": namespaced(item), "count": 1}
 
-    def shaped(output, pattern, key, name=None):
-        emit(f"data/soultech/{recipes}/{name or output}", {
+    def shaped(output, pattern, key, name=None, conditions=None):
+        body = {
             "type": "minecraft:crafting_shaped", "pattern": pattern,
             "key": {symbol: ingredient(value) for symbol, value in key.items()},
             "result": result("soultech:" + output),
-        })
+        }
+        if conditions:
+            body["conditions" if legacy else "neoforge:conditions"] = conditions
+        emit(f"data/soultech/{recipes}/{name or output}", body)
 
     def shapeless(output, parts, name=None):
         emit(f"data/soultech/{recipes}/{name or output}", {
@@ -54,17 +58,60 @@ def generate_data(root: Path, port: str):
     def soul(item):
         return "soultech:" + item
 
+    for obsolete in ("speed_nether_star", "fortune_lapis", "fortune_rabbit"):
+        (root / f"data/soultech/{recipes}/{obsolete}.json").unlink(missing_ok=True)
+
     shaped("rope", ["SSS", "SIS", "SSS"], {"S": "string", "I": "stick"})
     shaped("upgrade_base", [" I ", "IGI", " I "], {"I": "iron_ingot", "G": "glass"})
-    for material in ("iron", "golden"):
-        shaped("speed_" + ("gold" if material == "golden" else material), ["PPP", "RBR", "PPP"],
-               {"P": material + "_pickaxe", "R": "redstone_block", "B": soul("upgrade_base")})
-    smith("speed_netherite", "netherite_scrap", soul("speed_gold"), "netherite_scrap")
-    shaped("speed_nether_star", [" N ", "NSN", " N "], {"N": soul("speed_netherite"), "S": "nether_star"})
     shaped("speed_stone", ["RSR", "SBS", "RSR"], {"B": soul("upgrade_base"), "S": "stone", "R": "redstone"})
-    shaped("fortune_lapis", ["NLN", "LBL", "NLN"], {"B": soul("upgrade_base"), "L": "lapis_block", "N": "iron_nugget"})
-    smith("fortune_rabbit", soul("upgrade_base"), soul("fortune_lapis"), "rabbit_foot")
-    smith("multiply_iron", "iron_block", soul("fortune_lapis"), "nether_star")
+
+    tag_dir = "items" if legacy else "item"
+    def item_tag(name, values):
+        emit(f"data/soultech/tags/{tag_dir}/{name}", {"replace": False, "values": values})
+
+    item_tag("quartz_blocks", [f"minecraft:{name}" for name in
+             ("quartz_block", "chiseled_quartz_block", "quartz_pillar", "quartz_bricks", "smooth_quartz")])
+    item_tag("heads", [f"minecraft:{name}" for name in
+             ("skeleton_skull", "wither_skeleton_skull", "player_head", "zombie_head", "creeper_head", "dragon_head", "piglin_head")]
+             + [{"id": "#c:heads", "required": False}, {"id": "#forge:heads", "required": False}, {"id": "#minecraft:skulls", "required": False}])
+    item_tag("potions", [f"minecraft:{name}" for name in ("potion", "splash_potion", "lingering_potion")])
+    item_tag("ores", [{"id": "#forge:ores" if legacy else "#c:ores", "required": False}] + ["minecraft:" + ore for ore in
+             ("coal_ore", "iron_ore", "copper_ore", "gold_ore", "redstone_ore", "lapis_ore", "diamond_ore", "emerald_ore", "nether_gold_ore", "nether_quartz_ore", "ancient_debris")])
+    item_tag("uranium", [{"id": "#forge:ingots/uranium" if legacy else "#c:ingots/uranium", "required": False},
+                         {"id": "mekanism:ingot_uranium", "required": False}])
+    upgrade_metals = {"iron": "iron_ingot", "gold": "gold_ingot", "diamond": "diamond", "netherite": "netherite_ingot"}
+
+    def upgrade_ingredient(value, tier):
+        if isinstance(value, str) and value.startswith("$"):
+            return material_tier(tier) + "_" + value[1:]
+        if legacy and value == "wind_charge":
+            return "feather"
+        return value
+
+    for kind, _, _, _, levelled, primary, secondary in KINDS:
+        previous = soul("upgrade_base")
+        for tier in TIERS if levelled else TIERS[:1]:
+            output = f"{kind}_{tier}"
+            if kind == "trash" and tier != "iron":
+                emit(f"data/soultech/{recipes}/{output}", {"type": "soultech:trash_upgrade_" + tier, **({"category": "misc"} if not modern else {})})
+                previous = soul(output)
+                continue
+            namespace = "forge" if legacy else "neoforge"
+            conditions = [{"type": namespace + ":not", "value": {"type": namespace + ":tag_empty", "tag": "soultech:uranium"}}] if kind == "radiation_shielding" else None
+            shaped(output, ["TMT", "NBN", "TMT"], {
+                "T": "nether_star" if kind == "monk" else upgrade_metals[tier],
+                "M": upgrade_ingredient(primary, tier),
+                "N": upgrade_ingredient(secondary or primary, tier),
+                "B": previous,
+            }, conditions=conditions)
+            previous = soul(output)
+
+    for name, _, _, _, primary, secondary in DAMAGE_TYPES:
+        shaped(f"damage_type_{name}", ["TMT", "NBN", "TMT"], {
+            "T": "iron_ingot", "M": primary, "N": secondary or primary,
+            "B": soul("damage_type_corrosive" if name == "gravitational" else "upgrade_base"),
+        })
+    emit(f"data/soultech/{recipes}/lava_immunity_tanks", {"type": "soultech:lava_upgrade", **({"category": "misc"} if not modern else {})})
 
     alloys = {"iron": ("iron_ingot", "iron_block"), "golden": ("gold_ingot", "gold_block"),
               "diamond": ("diamond", "diamond_block"), "netherite": ("netherite_ingot", "netherite_block")}
@@ -112,8 +159,13 @@ def generate_data(root: Path, port: str):
         })
     emit("data/soultech/damage_type/soul_hammer",
          {"message_id": "soultech_soul_hammer", "scaling": "never", "exhaustion": 0.1})
-    for tag in ("bypasses_armor", "bypasses_enchantments", "bypasses_resistance", "bypasses_shield", "bypasses_effects"):
-        emit("data/minecraft/tags/damage_type/" + tag, {"replace": False, "values": [soul("soul_hammer")]})
+    emit("data/soultech/damage_type/soul_upgrade",
+         {"message_id": "soultech_soul_upgrade", "scaling": "never", "exhaustion": 0.1})
+    for tag in ("bypasses_armor", "bypasses_enchantments", "bypasses_resistance", "bypasses_shield", "bypasses_effects", "bypasses_invulnerability", "bypasses_cooldown"):
+        values = [soul("soul_upgrade")]
+        if tag not in ("bypasses_invulnerability", "bypasses_cooldown"):
+            values.append(soul("soul_hammer"))
+        emit("data/minecraft/tags/damage_type/" + tag, {"replace": False, "values": values})
     if legacy:
         emit("data/forge/loot_modifiers/global_loot_modifiers", {"replace": False, "entries": [soul("block_drops")]})
         emit("data/soultech/loot_modifiers/block_drops", {"type": soul("block_drops"), "conditions": []})

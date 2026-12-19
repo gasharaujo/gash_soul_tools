@@ -10,8 +10,12 @@ tasks.withType(JavaCompile).configureEach {
     options.release = java_version.toInteger()
 }
 
+def generatedResources = layout.buildDirectory.dir('generated/soultech/resources')
 def generate = tasks.register('generatePort', Exec) {
-    inputs.files('../tools/generate.py', '../tools/recipes.py', '../src', "../assets/${asset_version}/assets/soultech/lang")
+    inputs.files('../tools/generate.py', '../tools/recipes.py', '../tools/equipment.py', '../tools/dynamic_data.py', '../tools/guide_data.py', '../tools/visual_models.py', '../tools/upgrades.py', '../src')
+    inputs.files(fileTree("../assets/${asset_version}/assets/soultech") {
+        include 'lang/*.json', 'items/*.json', 'models/item/*.json'
+    })
     inputs.property('minecraft', minecraft_version)
     outputs.dir(layout.buildDirectory.dir('generated/soultech'))
     workingDir '..'
@@ -20,12 +24,12 @@ def generate = tasks.register('generatePort', Exec) {
 }
 sourceSets.main.java.srcDir(generate.map { layout.buildDirectory.dir('generated/soultech/java').get().asFile })
 sourceSets.main.java.srcDir('../src/shared/java')
-sourceSets.main.resources.srcDir(generate.map { layout.buildDirectory.dir('generated/soultech/resources').get().asFile })
+sourceSets.main.resources.srcDir(generate.map { generatedResources.get().asFile })
 
 processResources {
     from("../assets/${asset_version}") {
         include 'assets/**', 'pack.mcmeta', 'pack.png'
-        exclude 'assets/soultech/lang/**'
+        exclude { asset -> !asset.isDirectory() && generatedResources.get().file(asset.relativePath.pathString).asFile.isFile() }
     }
     inputs.property('mod_version', project.version)
     filesMatching('META-INF/*.toml') { expand(mod_version: project.version) }

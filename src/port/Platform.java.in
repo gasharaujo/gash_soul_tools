@@ -13,9 +13,11 @@ import net.minecraft.resources.@LOCATION@;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -35,8 +37,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 import @FML@.ModContainer;
 import @FML@.common.Mod;
 import @FML@.config.ModConfig;
+import @BUS@.EventPriority;
 import @BUS@.IEventBus;
 import @API@.event.BuildCreativeModeTabContentsEvent;
+import @API@.event.entity.living.LivingDeathEvent;
 import @API@.event.entity.living.LivingDropsEvent;
 import @API@.event.entity.player.AttackEntityEvent;
 import @API@.event.entity.player.ItemTooltipEvent;
@@ -52,9 +56,14 @@ public final class Platform {
     private static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(@BLOCK_REGISTRY@, Catalog.ID);
     private static final Map<String, Supplier<? extends Item>> ITEM_BY_ID = new LinkedHashMap<>();
     private static final Map<String, Supplier<? extends Block>> BLOCK_BY_ID = new LinkedHashMap<>();
+    private static final DeferredRegister<net.minecraft.world.item.crafting.RecipeSerializer<?>> RECIPES = @RECIPE_REGISTER@;
+    static final Supplier<net.minecraft.world.item.crafting.RecipeSerializer<LavaUpgradeRecipe>> LAVA_UPGRADE_RECIPE = RECIPES.register("lava_upgrade", LavaUpgradeRecipe::serializer);
+    static final Map<String, Supplier<net.minecraft.world.item.crafting.RecipeSerializer<TrashUpgradeRecipe>>> TRASH_RECIPES = new LinkedHashMap<>();
     private static final ResourceKey<DamageType> SOUL_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, key("soul_hammer"));
     private static final @CONFIG@ CONFIG;
     private static final @CONFIG@.IntValue STARTING_QUARTERS;
+    private static final @CONFIG@.IntValue DEATH_PROTECTION_USES;
+    private static final @CONFIG@.BooleanValue STACK_UPGRADES;
     private static final @SPEED_TYPE@ SPEED_ID = @SPEED_ID@;
 @FIELDS@
 
@@ -62,19 +71,22 @@ public final class Platform {
         var builder = new @CONFIG@.Builder();
         STARTING_QUARTERS = builder.comment("Initial soul balance in quarter-souls. 4 is one soul.")
                 .defineInRange("startingSoulQuarters", 4, 0, 4000000);
+        DEATH_PROTECTION_USES = builder.comment("Motor uses consumed by a non-Soul Death Protection upgrade.")
+                .defineInRange("deathProtectionUses", 512, 1, 1_000_000);
+        STACK_UPGRADES = builder.comment("Allow multiple upgrades of the same type to combine.")
+                .define("stackUpgrades", true);
         CONFIG = builder.build();
     }
 
     @CONSTRUCTOR@ {
         @INIT@
+        for (String tier : List.of("gold", "diamond", "netherite")) TRASH_RECIPES.put(tier,
+                RECIPES.register("trash_upgrade_" + tier, () -> TrashUpgradeRecipe.serializer(tier)));
         for (Catalog.Gear gear : Catalog.gear()) {
             register(gear.frame(), () -> new Item(properties(gear.frame())));
-            register(gear.id(), () -> {
-                Item item = Equipment.create(gear, properties(gear.id()).stacksTo(1));
-                SoulTools.GEAR.put(item, gear);
-                return item;
-            });
+            @OLD_ID@
         }
+        register(Catalog.ASSEMBLED, () -> new Equipment(properties(Catalog.ASSEMBLED).stacksTo(1)));
         for (Catalog.Motor motor : Catalog.Motor.values()) if (motor != Catalog.Motor.NONE) {
             register(motor.id, () -> new Item(properties(motor.id)));
         }
@@ -82,7 +94,10 @@ public final class Platform {
             String chamber = Catalog.CHAMBERS[i] + "_chamber";
             register(chamber, () -> new Item(properties(chamber)));
         }
-        for (String id : Catalog.UPGRADES) register(id, () -> new Item(properties(id)));
+        for (String id : Catalog.UPGRADES) register(id, () -> new UpgradeItem(properties(id)));
+        @UPGRADE_ALIASES@
+        register("addon_upgrade", () -> new UpgradeItem(properties("addon_upgrade")));
+        register("addon_part", () -> new AddonPartItem(properties("addon_part")));
         for (String id : List.of("rope", "diamond_gear", "memory_accessor", "upgrade_base")) {
             register(id, () -> new Item(properties(id)));
         }
@@ -90,22 +105,38 @@ public final class Platform {
         registerBlock("soul_extractor", true);
         ITEMS.register(bus);
         BLOCKS.register(bus);
+        RECIPES.register(bus);
         @TAB_INIT@
         bus.addListener(Platform::creativeTab);
+        bus.addListener(Platform::integrations);
+        UpgradePlatform.registerCapabilities(bus);
         @CLIENT_INIT@
         var game = @GAME_BUS@;
         game.addListener(Platform::rightClickBlock);
         game.addListener(Platform::rightClickItem);
+        game.addListener(Platform::rightClickPlayer);
+        @ENTITY_SPECIFIC_REGISTER@
         game.addListener(Platform::attack);
         game.addListener(Platform::damage);
+        game.addListener(EventPriority.HIGHEST, Platform::protect);
+        game.addListener(Platform::heal);
+        game.addListener(EventPriority.HIGHEST, Platform::preventDeath);
+        game.addListener(EventPriority.HIGHEST, Platform::effectApplicable);
+        game.addListener(Platform::target);
+        game.addListener(EventPriority.LOWEST, Platform::areaBreak);
         game.addListener(Platform::mobDrops);
+        game.addListener(EventPriority.LOWEST, Platform::bossDeath);
         game.addListener(Platform::playerTick);
         game.addListener(Platform::login);
         game.addListener(Platform::clonePlayer);
         game.addListener(Platform::respawn);
         game.addListener(Platform::tooltip);
         game.addListener(Platform::breakSpeed);
+        game.addListener(Platform::harvest);
         game.addListener(Platform::serverStarted);
+        game.addListener(AddonReload::register);
+        game.addListener(Equipment::attributes);
+        game.addListener(DrillActivity::click);
         @EXTRA_EVENTS@
     }
 
@@ -123,23 +154,27 @@ public final class Platform {
         Supplier<Block> holder = BLOCKS.register(id, () -> {
             var properties = BlockBehaviour.Properties.of().strength(extractor ? 5 : 2.5f);
             @BLOCK_KEY@
-            return extractor ? new Block(properties.noOcclusion()) {
+            return extractor ? new Workstation(properties.noOcclusion()) {
                 private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 8, 16), Block.box(3, 8, 3, 13, 16, 13));
                 @Override
                 public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext collision) {
                     return SHAPE;
                 }
-            } : new Block(properties);
+            } : new Workstation(properties);
         });
         BLOCK_BY_ID.put(id, holder);
         register(id, () -> new BlockItem(holder.get(), properties(id)@BLOCK_ITEM_PROPERTIES@));
+    }
+
+    static class Workstation extends Block {
+        Workstation(Properties properties) { super(properties); }
     }
 
     static Item.Properties properties(String id) {
         return new Item.Properties()@ITEM_KEY@;
     }
 
-    static Item item(String id) { return ITEM_BY_ID.get(id).get(); }
+    static Item item(String id) { return ITEM_BY_ID.get(UpgradeCatalog.canonical(id)).get(); }
     static Block block(String id) { return BLOCK_BY_ID.get(id).get(); }
     static int benchTier(Block block) {
         for (int tier = 0; tier < Catalog.BENCHES.length; tier++) {
@@ -148,22 +183,40 @@ public final class Platform {
         return -1;
     }
 
+    static Item vanillaItem(String path) { return BuiltInRegistries.ITEM.@GET_ITEM@(@VANILLA_KEY@); }
+
     static @LOCATION@ key(String path) { return @KEY@; }
+    static TagKey<EntityType<?>> bossTag(String namespace) { return TagKey.create(Registries.ENTITY_TYPE, @BOSS_TAG_ID@); }
     static String itemId(ItemStack stack) {
         var id = BuiltInRegistries.ITEM.getKey(stack.getItem());
         return id != null && id.getNamespace().equals(Catalog.ID) ? id.getPath() : "";
     }
 
     static boolean client(Level level) { return @IS_CLIENT@; }
+    static boolean betterCombatLoaded() { return @FML@.ModList.get().isLoaded("bettercombat"); }
+    static boolean stackUpgrades() { return STACK_UPGRADES.get(); }
     static int startingQuarters() { return STARTING_QUARTERS.get(); }
+    static int deathProtectionUses() { return DEATH_PROTECTION_USES.get(); }
     static int integer(CompoundTag tag, String key) { return @GET_INT@; }
     static long longValue(CompoundTag tag, String key) { return @GET_LONG@; }
     static String string(CompoundTag tag, String key) { return @GET_STRING@; }
+    static CompoundTag compound(CompoundTag tag, String key) { return @GET_COMPOUND@; }
+    static List<String> stringList(CompoundTag tag, String key) {
+        var list = @GET_LIST@;
+        var result = new java.util.ArrayList<String>(list.size());
+        for (int i = 0; i < list.size(); i++) result.add(@LIST_STRING@);
+        return result;
+    }
     static CompoundTag data(ItemStack stack) { return @ITEM_DATA@; }
 
-    static void save(ItemStack stack, CompoundTag data, Catalog.Motor motor, int chamber) {
+    static void writeData(ItemStack stack, CompoundTag data) {
         @SET_ITEM_DATA@
+    }
+
+    static void save(ItemStack stack, GearState state) {
+        writeData(stack, state.write());
         @SET_MODEL@
+        Equipment.applyComponents(stack, state.gear);
     }
 
     static void message(Player player, net.minecraft.network.chat.Component message) {
@@ -195,8 +248,32 @@ public final class Platform {
         if (!(player instanceof @API@.common.util.FakePlayer)) BalanceNetwork.send(player, value);
     }
 
+    static void syncAddons(ServerPlayer player) {
+        if (!(player instanceof @API@.common.util.FakePlayer)) BalanceNetwork.addons(player, AddonRegistry.snapshot());
+    }
+
+    static void syncControls(Player player) {
+        if (player instanceof ServerPlayer serverPlayer && !(player instanceof @API@.common.util.FakePlayer))
+            BalanceNetwork.controls(serverPlayer, UpgradeEffects.controlBits(player));
+    }
+
+    private static void integrations(@FML@.event.lifecycle.InterModEnqueueEvent event) {
+        var mods = @FML@.ModList.get();
+        if (mods.isLoaded("theoneprobe")) WorkstationProbe.register();
+        if (mods.isLoaded("bibliomania") && mods.isLoaded("mowlib")) ReadingGlasses.register();
+        if (mods.isLoaded("ad_astra")) UpgradePlatform.adAstra();
+    }
+
     private static void creativeTab(BuildCreativeModeTabContentsEvent event) {
-        if (event.getTabKey() == @TAB_KEY@) ITEM_BY_ID.values().forEach(item -> event.accept(item.get()));
+        if (event.getTabKey() != @TAB_KEY@) return;
+        ITEM_BY_ID.forEach((id, item) -> {
+            if (!id.equals(Catalog.ASSEMBLED) && !id.equals("addon_upgrade") && !id.equals("addon_part") && !UpgradeCatalog.deprecated(id)) event.accept(item.get());
+        });
+        AddonRegistry.upgradeIds().forEach(id -> event.accept(SoulTools.item(id)));
+        AddonRegistry.partIds().forEach(id -> event.accept(SoulTools.item(id)));
+        for (Catalog.Gear gear : Catalog.gear()) {
+            event.accept(SoulTools.make(gear, gear.soul() ? Catalog.Motor.SOUL : Catalog.Motor.STONE));
+        }
     }
 
     private static void rightClickBlock(PlayerInteractEvent.RightClickBlock event) {
@@ -213,18 +290,62 @@ public final class Platform {
         }
     }
 
+    private static void rightClickPlayer(PlayerInteractEvent.EntityInteract event) {
+        if (event.getTarget() instanceof Player wearer && SoulTools.rechargeWornCranks(event.getEntity(), wearer, event.getHand())) {
+            event.setCanceled(true);
+            event.setCancellationResult(InteractionResult.SUCCESS);
+        }
+    }
+
+    @ENTITY_SPECIFIC_HANDLER@
+
     private static void attack(AttackEntityEvent event) {
         if (SoulTools.attack(event.getEntity(), event.getTarget())) event.setCanceled(true);
     }
 
     private static void mobDrops(LivingDropsEvent event) {
-        if (event.getSource().getEntity() instanceof Player player && event.getSource().getDirectEntity() == player) {
+        if (event.getSource().getEntity() instanceof Player player) {
             SoulTools.addMobLoot(event.getEntity(), player, event.getDrops());
         }
     }
 
+    private static void bossDeath(LivingDeathEvent event) {
+        BossRewards.onDeath(event.getEntity(), event.getSource());
+    }
+
     private static void damage(@DAMAGE_EVENT@ event) {
         @DAMAGE_HANDLER@
+    }
+
+    private static void protect(@PROTECT_EVENT@ event) {
+        if (UpgradeEffects.protects(event.getEntity(), event.getSource())) event.setCanceled(true);
+    }
+
+    private static void heal(@API@.event.entity.living.LivingHealEvent event) {
+        event.setAmount(UpgradeEffects.heal(event.getEntity(), event.getAmount()));
+    }
+
+    private static void preventDeath(LivingDeathEvent event) {
+        if (!event.getSource().is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)
+                && UpgradeEffects.deathProtection(event.getEntity())) event.setCanceled(true);
+    }
+
+    private static void effectApplicable(@API@.event.entity.living.MobEffectEvent.Applicable event) {
+        if (UpgradePlatform.immuneToEffect(event.getEntity(), event.getEffectInstance())) { @EFFECT_DENY@ }
+    }
+
+    private static void target(@API@.event.entity.living.LivingChangeTargetEvent event) {
+        if (!(event.@TARGET_GET@() instanceof Player player)) return;
+        String type = BuiltInRegistries.ENTITY_TYPE.getKey(event.getEntity().getType()).getPath();
+        if (type.equals("piglin") || type.equals("zombified_piglin") || type.equals("piglin_brute")) {
+            if (UpgradeEffects.soulArmor(player, "gilded")) {
+                event.@TARGET_SET@(null);
+            }
+        }
+    }
+
+    private static void areaBreak(@BREAK_EVENT@ event) {
+        if (event.getPlayer() instanceof ServerPlayer player) UpgradeEffects.areaBreak(player, event.getPos());
     }
 
     private static void playerTick(@TICK_EVENT@ event) {
@@ -235,17 +356,45 @@ public final class Platform {
     private static void respawn(PlayerEvent.PlayerRespawnEvent event) { SoulTools.login(event.getEntity()); }
     private static void clonePlayer(PlayerEvent.Clone event) {
         var original = event.getOriginal().getPersistentData();
+        var data = event.getEntity().getPersistentData();
+        BossRewards.copyHistory(original, data);
         if (original.contains(SoulTools.ACCOUNT)) {
-            var data = event.getEntity().getPersistentData();
             data.putBoolean(SoulTools.ACCOUNT, true);
             data.putInt(SoulTools.BALANCE, integer(original, SoulTools.BALANCE));
         }
     }
 
-    private static void tooltip(ItemTooltipEvent event) { event.getToolTip().addAll(SoulTools.tooltip(event.getItemStack())); }
+    private static void tooltip(ItemTooltipEvent event) {
+        ItemStack stack = event.getItemStack();
+        if (stack.getItem() instanceof BlockItem blockItem && blockItem.getBlock() instanceof Workstation workstation) {
+            event.getToolTip().addAll(WorkstationInfo.lines(workstation));
+        } else {
+            event.getToolTip().addAll(SoulTools.tooltip(stack));
+            if (SoulTools.isUpgrade(stack)) event.getToolTip().addAll(UpgradeItem.tooltip(stack));
+            int reserved = SoulTools.reservedSoul(stack);
+            if (reserved > 0) {
+                event.getToolTip().add(net.minecraft.network.chat.Component.translatable(
+                        "tooltip.soultech.reserved", reserved / 4.0).withStyle(net.minecraft.ChatFormatting.GRAY));
+                int stars = SoulTools.reservedStars(stack);
+                if (stars > 0) event.getToolTip().add(net.minecraft.network.chat.Component.translatable(
+                        "tooltip.soultech.reserved_stars", stars).withStyle(net.minecraft.ChatFormatting.GRAY));
+                if (stack.is(item(Catalog.Motor.SOUL.id)) && reserved == 1) {
+                    event.getToolTip().add(net.minecraft.network.chat.Component.translatable(
+                            "tooltip.soultech.armor_motor").withStyle(net.minecraft.ChatFormatting.GRAY));
+                }
+            }
+        }
+    }
 
     private static void breakSpeed(PlayerEvent.BreakSpeed event) {
         event.setNewSpeed(SoulTools.capBreakSpeed(event.getEntity(), event.getState(), event.getPosition().orElse(null), event.getNewSpeed()));
+    }
+
+    private static void harvest(PlayerEvent.HarvestCheck event) {
+        Player player = event.getEntity();
+        GearState state = SoulTools.state(player.getMainHandItem());
+        if (state.gear != null && state.gear.drill() && state.powered() && state.soul("silk_touch")
+                && UpgradeEffects.enabled(player, "silk_touch", true)) event.setCanHarvest(true);
     }
 
     private static void serverStarted(ServerStartedEvent event) {
