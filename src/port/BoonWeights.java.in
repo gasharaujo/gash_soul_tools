@@ -1,0 +1,120 @@
+package net.gasharaujo.soultech;
+
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.mojang.serialization.JsonOps;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.WorldGenerationContext;
+import net.minecraft.world.level.levelgen.VerticalAnchor;
+import net.minecraft.world.level.levelgen.heightproviders.HeightProvider;
+import net.minecraft.world.level.levelgen.placement.PlacedFeature;
+import net.minecraft.world.level.levelgen.placement.PlacementModifier;
+
+/** Reads the biome's ore features, their vein sizes and their placement distributions. */
+final class BoonWeights {
+    record Ore(Item item, double weight) {}
+    private record Source(BlockState state, Object biome) {}
+    private static final Map<ServerLevel, Map<Source, List<Ore>>> CACHE = new WeakHashMap<>();
+
+    static void clear() { CACHE.clear(); }
+
+    static List<Ore> ores(ServerLevel level, BlockPos pos, BlockState source) {
+        if (source.is(Blocks.SAND) || source.is(Blocks.RED_SAND)) return List.of(new Ore(Items.PRISMARINE, 1));
+        if (source.is(Blocks.COBBLESTONE)) source = Blocks.STONE.defaultBlockState();
+        if (source.is(Blocks.COBBLED_DEEPSLATE)) source = Blocks.DEEPSLATE.defaultBlockState();
+        var biome = level.getBiome(pos);
+        var key = new Source(source, biome);
+        return CACHE.computeIfAbsent(level, ignored -> new LinkedHashMap<>()).computeIfAbsent(key,
+                ignored -> calculate(level, pos, key.state));
+    }
+
+    private static List<Ore> calculate(ServerLevel level, BlockPos pos, BlockState source) {
+        var context = new WorldGenerationContext(level.getChunkSource().getGenerator(), level);
+        Map<Item, double[]> weights = new LinkedHashMap<>();
+        RandomSource random = RandomSource.create(0x534f554cL);
+        var biome = level.getBiome(pos).value();
+        for (var featureSet : biome.getGenerationSettings().features()) for (var holder : featureSet) {
+            PlacedFeature placed = holder.value();
+            @ORE_FEATURE@
+            if (items.isEmpty()) continue;
+            double count = 1;
+            double[] heights = new double[context.getGenDepth()];
+            java.util.Arrays.fill(heights, 1.0 / heights.length);
+            for (var modifier : placed.placement()) {
+                var encoded = PlacementModifier.CODEC.encodeStart(JsonOps.INSTANCE, modifier).result().orElse(null);
+                if (encoded == null || !encoded.isJsonObject()) continue;
+                JsonObject json = encoded.getAsJsonObject();
+                String kind = json.has("type") ? json.get("type").getAsString() : "";
+                if (kind.endsWith(":count") && json.has("count")) count *= count(json.get("count"), random);
+                if (kind.endsWith(":rarity_filter") && json.has("chance")) count /= Math.max(1, json.get("chance").getAsDouble());
+                if (kind.endsWith(":height_range") && json.has("height")) heights = heights(json.get("height"), context, random);
+            }
+            for (Item item : items) {
+                double[] layers = weights.computeIfAbsent(item, ignored -> new double[context.getGenDepth()]);
+                for (int i = 0; i < layers.length; i++) layers[i] += heights[i] * count * size;
+            }
+        }
+        List<Ore> ores = new ArrayList<>();
+        weights.forEach((item, layers) -> {
+            double max = java.util.Arrays.stream(layers).max().orElse(0);
+            if (max > 0) ores.add(new Ore(item, max));
+        });
+        return List.copyOf(ores);
+    }
+
+    private static double count(JsonElement json, RandomSource random) {
+        if (json.isJsonPrimitive()) return json.getAsDouble();
+        var provider = @INT_PROVIDER@.CODEC.parse(JsonOps.INSTANCE, json).result().orElse(null);
+        if (provider == null) return 1;
+        double sum = 0;
+        for (int i = 0; i < 2048; i++) sum += provider.sample(random);
+        return sum / 2048;
+    }
+
+    private static double[] heights(JsonElement encoded, WorldGenerationContext context, RandomSource random) {
+        double[] weights = new double[context.getGenDepth()];
+        if (encoded.isJsonObject()) {
+            var json = encoded.getAsJsonObject();
+            String type = json.has("type") ? json.get("type").getAsString() : "";
+            if (type.endsWith(":uniform") || type.endsWith(":trapezoid")) {
+                int min = anchor(json.get("min_inclusive"), context);
+                int max = anchor(json.get("max_inclusive"), context);
+                int range = Math.max(0, max - min);
+                int plateau = type.endsWith(":uniform") ? range : json.has("plateau") ? json.get("plateau").getAsInt() : 0;
+                int left = plateau >= range ? 0 : (range - plateau) / 2;
+                int right = range - left;
+                for (int y = 0; y < weights.length; y++) {
+                    int offset = context.getMinGenY() + y - min;
+                    if (offset < 0 || offset > range) continue;
+                    int pairs = Math.max(0, Math.min(left, offset) - Math.max(0, offset - right) + 1);
+                    weights[y] = pairs / ((left + 1.0) * (right + 1.0));
+                }
+                return weights;
+            }
+        }
+        var provider = HeightProvider.CODEC.parse(JsonOps.INSTANCE, encoded).result().orElse(null);
+        if (provider == null) return weights;
+        for (int i = 0; i < 8192; i++) {
+            int y = provider.sample(random, context) - context.getMinGenY();
+            if (y >= 0 && y < weights.length) weights[y] += 1.0 / 8192;
+        }
+        return weights;
+    }
+
+    private static int anchor(JsonElement encoded, WorldGenerationContext context) {
+        return VerticalAnchor.CODEC.parse(JsonOps.INSTANCE, encoded).result().orElseThrow().resolveY(context);
+    }
+
+    private BoonWeights() {}
+}

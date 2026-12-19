@@ -1,0 +1,122 @@
+package net.gasharaujo.soultech;
+
+import mezz.jei.api.IModPlugin;
+import mezz.jei.api.JeiPlugin;
+import mezz.jei.api.constants.VanillaTypes;
+import mezz.jei.api.gui.builder.IRecipeLayoutBuilder;
+import mezz.jei.api.gui.drawable.IDrawable;
+import mezz.jei.api.recipe.IFocusGroup;
+import @TYPE_IMPORT@;
+import mezz.jei.api.recipe.category.IRecipeCategory;
+import mezz.jei.api.registration.IRecipeCatalystRegistration;
+import mezz.jei.api.registration.IRecipeCategoryRegistration;
+import mezz.jei.api.registration.IRecipeRegistration;
+import mezz.jei.api.registration.ISubtypeRegistration;
+import mezz.jei.api.runtime.IJeiRuntime;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.@LOCATION@;
+import net.minecraft.world.item.ItemStack;
+
+@JeiPlugin
+public final class RecipeJei implements IModPlugin {
+    private static final @TYPE@<AssemblyRecipe> ASSEMBLY = @TYPE@.create(Catalog.ID, "assembly", AssemblyRecipe.class);
+    private static final @TYPE@<BoonRecipe> BOON = @TYPE@.create(Catalog.ID, "boon", BoonRecipe.class);
+    private static final @TYPE@<SoulConversionRecipe> SOUL = @TYPE@.create(Catalog.ID, "soul_conversion", SoulConversionRecipe.class);
+    private static final @TYPE@<TrashPromotion> TRASH = @TYPE@.create(Catalog.ID, "trash_promotion", TrashPromotion.class);
+
+    @Override public @LOCATION@ getPluginUid() { return Platform.key("jei"); }
+
+    @Override public void registerItemSubtypes(ISubtypeRegistration registration) {
+        @SUBTYPES@
+        @ADDON_SUBTYPES@
+    }
+
+    @Override public void registerCategories(IRecipeCategoryRegistration registration) {
+        registration.addRecipeCategories(new AssemblyCategory(registration.getJeiHelpers().getGuiHelper()
+                .createDrawableItemLike(Platform.item("wooden_soul_workbench"))));
+        registration.addRecipeCategories(new BoonCategory(registration.getJeiHelpers().getGuiHelper()
+                .createDrawableItemLike(Platform.item("boon_of_stone_iron"))),
+                new SoulCategory(registration.getJeiHelpers().getGuiHelper().createDrawableItemLike(Platform.item("diamond_soul_workbench"))),
+                new TrashCategory(registration.getJeiHelpers().getGuiHelper().createDrawableItemLike(Platform.item("trash_iron"))));
+    }
+
+    @Override public void registerRecipeCatalysts(IRecipeCatalystRegistration registration) {
+        for (String tier : Catalog.BENCHES) {
+            registration.addRecipeCatalysts(ASSEMBLY, Platform.item(tier + "_soul_workbench"));
+        }
+        registration.addRecipeCatalysts(BOON, Platform.item("boon_of_stone_iron"));
+        registration.addRecipeCatalysts(SOUL, Platform.item("diamond_soul_workbench"), Platform.item("netherite_soul_workbench"));
+    }
+
+    @Override public void registerRecipes(IRecipeRegistration registration) {
+        registration.addRecipes(ASSEMBLY, AssemblyRecipe.recipes());
+        registration.addRecipes(BOON, BoonRecipe.recipes());
+        registration.addRecipes(SOUL, SoulConversionRecipe.recipes());
+        registration.addRecipes(TRASH, TrashPromotion.recipes());
+    }
+
+    @Override public void onRuntimeAvailable(IJeiRuntime runtime) {
+        runtime.getIngredientManager().addIngredientsAtRuntime(VanillaTypes.ITEM_STACK, AssemblyRecipe.examples());
+        var addons = new java.util.ArrayList<ItemStack>();
+        AddonRegistry.upgradeIds().forEach(id -> addons.add(SoulTools.item(id)));
+        AddonRegistry.partIds().forEach(id -> addons.add(SoulTools.item(id)));
+        if (!addons.isEmpty()) runtime.getIngredientManager().addIngredientsAtRuntime(VanillaTypes.ITEM_STACK, addons);
+    }
+
+    private record AssemblyCategory(IDrawable icon) implements IRecipeCategory<AssemblyRecipe> {
+        @Override public @TYPE@<AssemblyRecipe> getRecipeType() { return ASSEMBLY; }
+        @Override public Component getTitle() { return Component.translatable("recipe.soultech.assembly"); }
+        @Override public IDrawable getIcon() { return icon; }
+        @Override public int getWidth() { return 115; }
+        @Override public int getHeight() { return 26; }
+
+        @Override public void setRecipe(IRecipeLayoutBuilder builder, AssemblyRecipe recipe, IFocusGroup focus) {
+            builder.addInputSlot(4, 4).setStandardSlotBackground().addItemStack(recipe.frame());
+            builder.addInputSlot(26, 4).setStandardSlotBackground().addItemStack(recipe.engine());
+            builder.addOutputSlot(88, 4).setStandardSlotBackground().addItemStack(recipe.output());
+        }
+    }
+
+    private record BoonCategory(IDrawable icon) implements IRecipeCategory<BoonRecipe> {
+        @Override public @TYPE@<BoonRecipe> getRecipeType() { return BOON; }
+        @Override public Component getTitle() { return Component.translatable("recipe.soultech.boon"); }
+        @Override public IDrawable getIcon() { return icon; }
+        @Override public int getWidth() { return 115; }
+        @Override public int getHeight() { return 26; }
+        @Override public void setRecipe(IRecipeLayoutBuilder builder, BoonRecipe recipe, IFocusGroup focus) {
+            builder.addInputSlot(4, 4).setStandardSlotBackground().addItemStack(recipe.block());
+            builder.addInputSlot(26, 4).setStandardSlotBackground().addItemStack(recipe.upgrade());
+            builder.addOutputSlot(88, 4).setStandardSlotBackground().addItemStack(recipe.output());
+        }
+    }
+
+    private record SoulCategory(IDrawable icon) implements IRecipeCategory<SoulConversionRecipe> {
+        @Override public @TYPE@<SoulConversionRecipe> getRecipeType() { return SOUL; }
+        @Override public Component getTitle() { return Component.translatable("recipe.soultech.soul_conversion"); }
+        @Override public IDrawable getIcon() { return icon; }
+        @Override public int getWidth() { return 115; }
+        @Override public int getHeight() { return 26; }
+        @Override public void setRecipe(IRecipeLayoutBuilder builder, SoulConversionRecipe recipe, IFocusGroup focus) {
+            builder.addInputSlot(4, 4).setStandardSlotBackground().addItemStack(recipe.input());
+            builder.addInputSlot(26, 4).setStandardSlotBackground().addItemStack(recipe.starStack());
+            builder.addOutputSlot(88, 4).setStandardSlotBackground().addItemStack(recipe.output());
+        }
+    }
+
+    private record TrashCategory(IDrawable icon) implements IRecipeCategory<TrashPromotion> {
+        @Override public @TYPE@<TrashPromotion> getRecipeType() { return TRASH; }
+        @Override public Component getTitle() { return Component.translatable("recipe.soultech.trash_promotion"); }
+        @Override public IDrawable getIcon() { return icon; }
+        @Override public int getWidth() { return 115; }
+        @Override public int getHeight() { return 60; }
+        @Override public void setRecipe(IRecipeLayoutBuilder builder, TrashPromotion recipe, IFocusGroup focus) {
+            for (int i = 0; i < 9; i++) {
+                var slot = builder.addInputSlot(4 + i % 3 * 18, 4 + i / 3 * 18).setStandardSlotBackground();
+                if (i == 4) slot.addItemStack(recipe.previous());
+                else if (i % 2 == 0) slot.addItemStack(recipe.metal());
+                else slot.addItemStacks(java.util.List.of(new ItemStack(net.minecraft.world.item.Items.CACTUS), new ItemStack(net.minecraft.world.item.Items.LAVA_BUCKET)));
+            }
+            builder.addOutputSlot(88, 22).setStandardSlotBackground().addItemStack(recipe.output());
+        }
+    }
+}

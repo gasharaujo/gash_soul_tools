@@ -1,0 +1,128 @@
+package net.gasharaujo.soultech;
+
+import java.util.HashMap;
+import java.util.Map;
+import java.util.WeakHashMap;
+import net.minecraft.client.Minecraft;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.HitResult;
+import @BUS@.IEventBus;
+@MOTION_IMPORTS@
+
+final class ItemVisuals {
+    private static final String RENDER_PART = "soultech_render_part";
+    private static final Map<Integer, ItemStack> MESH_ITEMS = new HashMap<>();
+    private static final Map<LivingEntity, VisualMotion.Rotor> DRILLS = new WeakHashMap<>();
+    private static final Map<LivingEntity, Long> ACTIVE = new WeakHashMap<>();
+    private static final VisualMotion.Rotor PREVIEW = new VisualMotion.Rotor();
+
+    static void register(IEventBus bus) {
+        bus.addListener(AvatarVisualLayer::layers);
+        bus.addListener(ItemVisuals::tints);
+        ToolGrip.register(bus);
+        @MOTION_REGISTER@
+    }
+
+    @MOTION_PROPERTY@
+
+    @TINT_PROPERTY@
+
+    static int appearance(ItemStack stack, LivingEntity holder) {
+        long now = System.nanoTime();
+        if (!SoulTools.assembled(stack)) return (int) ((now / 140_000_000L) & 3);
+        int replacement = Platform.integer(Platform.data(stack), RENDER_PART);
+        if (replacement >= VisualMotion.WORN) return replacement;
+
+        GearState state = SoulTools.state(stack);
+        Catalog.Gear frame = state.gear;
+        if (frame == null) return 0;
+        int phase = switch (frame.type()) {
+            case "drill" -> {
+                VisualMotion.Rotor rotor = holder == null ? PREVIEW : DRILLS.computeIfAbsent(holder, entity -> new VisualMotion.Rotor());
+                yield rotor.phase(now, mining(holder));
+            }
+            case "hammer", "claws" -> swingPhase(holder);
+            default -> 0;
+        };
+        return 1 + Catalog.gear().indexOf(frame) * VisualMotion.GEAR_STRIDE + mode(state) * VisualMotion.POSES + phase;
+    }
+
+    static int mode(GearState state) {
+        int motor = state.motor == Catalog.Motor.NONE ? 0 : state.motor.crank() ? 1 : 2;
+        return motor * 2 + (state.chamber > 0 ? 1 : 0);
+    }
+
+    private static final int[] MOTORS = {0x50616A, 0xCB9661, 0x9EA5AE, 0xDCE3E6, 0xFFD16B, 0x69D5C2, 0x91788D, 0x72AFFF};
+    private static final int[] CHAMBERS = {0x50616A, 0x9C9291, 0xBECAD7, 0x7EF0D6, 0x6F5780, 0x72AFFF};
+
+    private static int color(ItemStack stack, int slot) {
+        GearState state = SoulTools.state(stack);
+        int color = switch (slot) {
+            case 0 -> MOTORS[state.motor.ordinal()];
+            case 1 -> CHAMBERS[state.chamber];
+            default -> {
+                var upgrade = slot < 2 || slot >= state.upgrades.size() + 2
+                        ? null : UpgradeCatalog.get(state.upgrades.get(slot - 2));
+                yield upgrade == null ? 0x2C343D : upgrade.color();
+            }
+        };
+        return 0xFF000000 | color;
+    }
+
+    private static boolean mining(LivingEntity holder) {
+        if (holder == null) return false;
+        Minecraft client = Minecraft.getInstance();
+        if (holder == client.player) {
+            return client.gameMode != null && client.gameMode.isDestroying()
+                    || client.options.keyAttack.isDown() && client.hitResult != null && client.hitResult.getType() == HitResult.Type.BLOCK;
+        }
+        return ACTIVE.getOrDefault(holder, 0L) > holder.level().getGameTime();
+    }
+
+    static void drill(int entityId, int duration) {
+        var level = Minecraft.getInstance().level;
+        if (level == null || !(level.getEntity(entityId) instanceof LivingEntity holder)) return;
+        if (duration > 0) ACTIVE.put(holder, level.getGameTime() + duration);
+        else ACTIVE.remove(holder);
+    }
+
+    private static int swingPhase(LivingEntity holder) {
+        if (holder == null || !(@IS_SWINGING@)) return 0;
+        float progress = @SWING_FRACTION@;
+        return Math.max(0, Math.min(3, (int) (Math.sin(progress * Math.PI) * 4)));
+    }
+
+    static ItemStack mesh(int appearance) {
+        return MESH_ITEMS.computeIfAbsent(appearance, value -> {
+            var stack = new ItemStack(Platform.item(Catalog.ASSEMBLED));
+            var data = new CompoundTag();
+            data.putInt(RENDER_PART, value);
+            Platform.writeData(stack, data);
+            return stack;
+        });
+    }
+
+    static ItemStack mesh(int appearance, ItemStack original) {
+        var stack = new ItemStack(Platform.item(Catalog.ASSEMBLED));
+        var data = Platform.data(original).copy();
+        data.putInt(RENDER_PART, appearance);
+        Platform.writeData(stack, data);
+        return stack;
+    }
+
+    static Crank crank(ItemStack chest) {
+        Catalog.Gear frame = SoulTools.gear(chest);
+        if (frame == null || !frame.type().equals("chestplate")) return null;
+        GearState state = SoulTools.state(chest);
+        if (state.motor == Catalog.Motor.NONE) return null;
+        int model = VisualMotion.CRANK + (state.motor.crank()
+                ? (state.motor == Catalog.Motor.WOOD ? 0 : 2) : 8 + state.motor.ordinal());
+        return new Crank(model, state.crankReady, state.motor.crank());
+    }
+
+    record Crank(int model, long ready, boolean windable) {}
+
+    private ItemVisuals() {}
+}

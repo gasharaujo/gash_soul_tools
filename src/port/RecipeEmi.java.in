@@ -1,0 +1,84 @@
+package net.gasharaujo.soultech;
+
+import java.util.List;
+import dev.emi.emi.api.EmiEntrypoint;
+import dev.emi.emi.api.EmiPlugin;
+import dev.emi.emi.api.EmiRegistry;
+import dev.emi.emi.api.recipe.BasicEmiRecipe;
+import dev.emi.emi.api.recipe.EmiRecipeCategory;
+import dev.emi.emi.api.stack.Comparison;
+import dev.emi.emi.api.stack.EmiStack;
+import dev.emi.emi.api.widget.WidgetHolder;
+
+@EmiEntrypoint
+public final class RecipeEmi implements EmiPlugin {
+    @Override public void register(EmiRegistry registry) {
+        var category = new EmiRecipeCategory(Platform.key("assembly"), EmiStack.of(Platform.item("wooden_soul_workbench")));
+        registry.addCategory(category);
+        for (String tier : Catalog.BENCHES) {
+            registry.addWorkstation(category, EmiStack.of(Platform.item(tier + "_soul_workbench")));
+        }
+        registry.setDefaultComparison(EmiStack.of(Platform.item(Catalog.ASSEMBLED)),
+                Comparison.compareData(stack -> AssemblyRecipe.variant(stack.getItemStack())));
+        AssemblyRecipe.examples().forEach(stack -> registry.addEmiStack(EmiStack.of(stack)));
+        AssemblyRecipe.recipes().forEach(recipe -> registry.addRecipe(new Assembly(category, recipe)));
+        var boon = new EmiRecipeCategory(Platform.key("boon"), EmiStack.of(Platform.item("boon_of_stone_iron")));
+        var soul = new EmiRecipeCategory(Platform.key("soul_conversion"), EmiStack.of(Platform.item("diamond_soul_workbench")));
+        var trash = new EmiRecipeCategory(Platform.key("trash_promotion"), EmiStack.of(Platform.item("trash_iron")));
+        registry.addCategory(boon);
+        registry.addCategory(soul);
+        registry.addCategory(trash);
+        registry.addWorkstation(boon, EmiStack.of(Platform.item("boon_of_stone_iron")));
+        registry.addWorkstation(soul, EmiStack.of(Platform.item("diamond_soul_workbench")));
+        BoonRecipe.recipes().forEach(recipe -> registry.addRecipe(new Conversion(boon, recipe.id(), recipe.block(), recipe.upgrade(), recipe.output())));
+        SoulConversionRecipe.recipes().forEach(recipe -> registry.addRecipe(new Conversion(soul, recipe.id(), recipe.input(), recipe.starStack(), recipe.output())));
+        TrashPromotion.recipes().forEach(recipe -> registry.addRecipe(new Trash(trash, recipe)));
+        registry.setDefaultComparison(EmiStack.of(Platform.item("addon_part")), Comparison.compareData(stack -> SoulTools.id(stack.getItemStack())));
+        registry.setDefaultComparison(EmiStack.of(Platform.item("addon_upgrade")), Comparison.compareData(stack -> SoulTools.id(stack.getItemStack())));
+        AddonRegistry.upgradeIds().forEach(id -> registry.addEmiStack(EmiStack.of(SoulTools.item(id))));
+        AddonRegistry.partIds().forEach(id -> registry.addEmiStack(EmiStack.of(SoulTools.item(id))));
+    }
+
+    private static final class Assembly extends BasicEmiRecipe {
+        Assembly(EmiRecipeCategory category, AssemblyRecipe recipe) {
+            super(category, Platform.key(recipe.id()), 115, 26);
+            inputs = List.of(EmiStack.of(recipe.frame()), EmiStack.of(recipe.engine()));
+            outputs = List.of(EmiStack.of(recipe.output()));
+        }
+
+        @Override public void addWidgets(WidgetHolder widgets) {
+            widgets.addSlot(inputs.get(0), 4, 4);
+            widgets.addSlot(inputs.get(1), 26, 4);
+            widgets.addSlot(outputs.get(0), 88, 4).recipeContext(this);
+        }
+    }
+
+    private static final class Conversion extends BasicEmiRecipe {
+        Conversion(EmiRecipeCategory category, String id, net.minecraft.world.item.ItemStack first,
+                   net.minecraft.world.item.ItemStack second, net.minecraft.world.item.ItemStack result) {
+            super(category, Platform.key(id), 115, 26);
+            inputs = List.of(EmiStack.of(first), EmiStack.of(second));
+            outputs = List.of(EmiStack.of(result));
+        }
+        @Override public void addWidgets(WidgetHolder widgets) {
+            widgets.addSlot(inputs.get(0), 4, 4);
+            widgets.addSlot(inputs.get(1), 26, 4);
+            widgets.addSlot(outputs.get(0), 88, 4).recipeContext(this);
+        }
+    }
+
+    private static final class Trash extends BasicEmiRecipe {
+        Trash(EmiRecipeCategory category, TrashPromotion recipe) {
+            super(category, Platform.key("trash_promotion/" + recipe.tier()), 115, 60);
+            var ingredients = new java.util.ArrayList<dev.emi.emi.api.stack.EmiIngredient>();
+            var fluid = dev.emi.emi.api.stack.EmiIngredient.of(List.of(EmiStack.of(net.minecraft.world.item.Items.CACTUS), EmiStack.of(net.minecraft.world.item.Items.LAVA_BUCKET)));
+            for (int i = 0; i < 9; i++) ingredients.add(i == 4 ? EmiStack.of(recipe.previous()) : i % 2 == 0 ? EmiStack.of(recipe.metal()) : fluid);
+            inputs = List.copyOf(ingredients);
+            outputs = List.of(EmiStack.of(recipe.output()));
+        }
+        @Override public void addWidgets(WidgetHolder widgets) {
+            for (int i = 0; i < 9; i++) widgets.addSlot(inputs.get(i), 4 + i % 3 * 18, 4 + i / 3 * 18);
+            widgets.addSlot(outputs.get(0), 88, 22).recipeContext(this);
+        }
+    }
+}

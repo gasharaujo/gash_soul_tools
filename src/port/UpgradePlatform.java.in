@@ -1,0 +1,205 @@
+package net.gasharaujo.soultech;
+
+import java.util.List;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.@LOCATION@;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.MobEffectCategory;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
+
+final class UpgradePlatform {
+    static void attribute(Player player, String name, double amount, boolean multiply) {
+        var type = switch (name) {
+            case "health", "health_multiplier" -> Attributes.MAX_HEALTH;
+            case "step" -> @STEP@;
+            case "speed" -> Attributes.MOVEMENT_SPEED;
+            case "strength", "weapon_damage" -> Attributes.ATTACK_DAMAGE;
+            case "luck" -> Attributes.LUCK;
+            case "block_reach" -> @BLOCK_REACH@;
+            case "entity_reach" -> @ENTITY_REACH@;
+            default -> throw new IllegalArgumentException(name);
+        };
+        var attribute = player.getAttribute(type);
+        if (attribute == null) return;
+        var id = @ATTRIBUTE_ID@;
+        var old = attribute.getModifier(id);
+        if (old != null && @ATTRIBUTE_AMOUNT@ == amount) return;
+        if (old != null) attribute.removeModifier(id);
+        if (amount != 0) {
+            if (name.equals("health") || name.equals("health_multiplier")) attribute.addPermanentModifier(@ATTRIBUTE_MODIFIER@);
+            else attribute.addTransientModifier(@ATTRIBUTE_MODIFIER@);
+        }
+    }
+
+    static double attackDamage(Player player) { return player.getAttributeValue(Attributes.ATTACK_DAMAGE); }
+
+    static boolean canGlide(ItemStack stack, LivingEntity entity) { return @CAN_GLIDE@; }
+
+    static void absorptionAttribute(Player player, double amount) { @ABSORPTION_ATTRIBUTE@ }
+
+    static float stepHeight(LivingEntity entity, float original) {
+        double level = UpgradeEffects.soulStepLevel(entity);
+        return @STEP_HEIGHT@;
+    }
+
+    static void effect(LivingEntity entity, String name, int ticks, int level) {
+        @EFFECT@
+    }
+
+    static boolean harmful(MobEffectInstance effect) {
+        return @EFFECT_VALUE@.getCategory() == MobEffectCategory.HARMFUL;
+    }
+
+    static boolean visionDebuff(MobEffectInstance effect) {
+        String id = BuiltInRegistries.MOB_EFFECT.getKey(@EFFECT_VALUE@).getPath();
+        return id.contains("blind") || id.contains("darkness") || id.contains("vision") && harmful(effect);
+    }
+
+    static void removeEffect(LivingEntity entity, MobEffectInstance effect) { entity.removeEffect(effect.getEffect()); }
+
+    static boolean food(ItemStack stack, Player player) { return @FOOD@; }
+
+    static CompoundTag encodeStack(Player player, ItemStack stack) {
+        @ENCODE_STACK@
+    }
+
+    static ItemStack decodeStack(Player player, CompoundTag tag) {
+        @DECODE_STACK@
+    }
+
+    static boolean suffocation(DamageSource source) {
+        return source.is(DamageTypes.IN_WALL) || source.is(DamageTypes.DROWN) || source.is(DamageTypes.CRAMMING)
+                || spaceSuffocation(source);
+    }
+
+    static boolean spaceSuffocation(DamageSource source) {
+        return source.typeHolder().unwrapKey().map(key -> @KEY_PATH@.getNamespace().equals("ad_astra")
+                && (@KEY_PATH@.getPath().contains("oxygen") || @KEY_PATH@.getPath().contains("suffocat"))).orElse(false);
+    }
+
+    static boolean radiationDamage(DamageSource source) {
+        return source.typeHolder().unwrapKey().map(key -> @KEY_PATH@.getNamespace().equals("mekanism")
+                && @KEY_PATH@.getPath().contains("radiation")).orElse(false);
+    }
+
+    static boolean inSun(Player player) {
+        return player.level().canSeeSky(player.blockPosition()) && player.level().getSkyDarken() < 4 && !player.level().isRaining();
+    }
+
+    static ItemStack projectileItem(Entity entity) {
+        @PROJECTILE_ITEM@
+    }
+
+    static boolean immuneToEffect(LivingEntity entity, MobEffectInstance effect) {
+        return UpgradeEffects.soulArmor(entity, "debuff_remover") && harmful(effect)
+                || UpgradeEffects.soulArmor(entity, "night_vision") && visionDebuff(effect);
+    }
+
+    static void slashParticles(ServerLevel level, Vec3 pos) {
+        level.sendParticles(net.minecraft.core.particles.ParticleTypes.SWEEP_ATTACK, pos.x, pos.y, pos.z, 1, 0, 0, 0, 0);
+    }
+
+    static boolean damage(Player player, LivingEntity target, float amount, String type) {
+        if (!(player.level() instanceof ServerLevel level) || amount <= 0) return false;
+        DamageSource source;
+        if (type.isEmpty()) source = level.damageSources().playerAttack(player);
+        else {
+            var key = ResourceKey.create(Registries.DAMAGE_TYPE, @PARSE_TYPE@);
+            @GET_DAMAGE@
+        }
+        if (type.equals("player_explosion")) {
+            level.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION, target.getX(), target.getY(), target.getZ(), 1, 0, 0, 0, 0);
+            level.playSound(null, target.blockPosition(), @EXPLOSION_SOUND@, net.minecraft.sounds.SoundSource.PLAYERS, 1, 1);
+        }
+        return @DAMAGE_TARGET@;
+    }
+
+    static void radiation(Player player, List<ItemStack> armor) {
+        if (armor.isEmpty()) return;
+        for (ItemStack stack : armor) {
+            GearState state = SoulTools.state(stack);
+            if (!state.soul("radiation_shielding")) continue;
+            try {
+                Object handler = radiationHandler(player);
+                if (handler == null) return;
+                Class<?> api = Class.forName("mekanism.api.radiation.capability.IRadiationEntity");
+                double dose = ((Number) api.getMethod("getRadiation").invoke(handler)).doubleValue();
+                if (dose <= 0.0000001) return;
+                int cost = Math.max(1, (int) Math.ceil(state.charge / 2.0 * state.parameter("radiation_shielding", "cost_fraction", .1)));
+                if (state.spend(cost)) {
+                    api.getMethod("set", double.class).invoke(handler, dose * Math.max(0, 1 - state.soulValue("radiation_shielding", .1)));
+                    SoulTools.save(stack, state);
+                }
+            } catch (ReflectiveOperationException | LinkageError ignored) {
+                // Mekanism is optional and may not expose the radiation API in this release.
+            }
+            break;
+        }
+    }
+
+    static Object radiationHandler(Player player) throws ReflectiveOperationException {
+        @RADIATION@
+        return handler;
+    }
+
+    static Object radiationCapability(ItemStack stack) throws ReflectiveOperationException {
+        Object capability = Class.forName("mekanism.common.capabilities.Capabilities").getField("RADIATION_SHIELDING").get(null);
+        @RADIATION_SHIELD_GET@
+    }
+
+    static void adAstra() {
+        try {
+            Class<?> oxygen = Class.forName("earth.terrarium.adastra.api.events.AdAstraEvents$EntityOxygenEvent");
+            Object oxygenListener = java.lang.reflect.Proxy.newProxyInstance(oxygen.getClassLoader(), new Class<?>[]{oxygen},
+                    (proxy, method, args) -> method.getDeclaringClass() == Object.class ? objectMethod(proxy, method, args)
+                            : (boolean) args[1] || args[0] instanceof LivingEntity entity && UpgradeEffects.hasArmor(entity, "breathing"));
+            oxygen.getMethod("register", oxygen).invoke(null, oxygenListener);
+            Class<?> tick = Class.forName("earth.terrarium.adastra.api.events.AdAstraEvents$OxygenTickEvent");
+            Object tickListener = java.lang.reflect.Proxy.newProxyInstance(tick.getClassLoader(), new Class<?>[]{tick},
+                    (proxy, method, args) -> method.getDeclaringClass() == Object.class ? objectMethod(proxy, method, args)
+                            : !(args[1] instanceof LivingEntity entity && UpgradeEffects.hasArmor(entity, "breathing")));
+            tick.getMethod("register", tick).invoke(null, tickListener);
+        } catch (ReflectiveOperationException | LinkageError failure) {
+            org.slf4j.LoggerFactory.getLogger("soultech/integrations").warn("Ad Astra oxygen event API unavailable", failure);
+        }
+    }
+
+    static Object radiationShielding(ItemStack stack) {
+        try {
+            Class<?> type = Class.forName("mekanism.api.radiation.capability.IRadiationShielding");
+            return java.lang.reflect.Proxy.newProxyInstance(type.getClassLoader(), new Class<?>[]{type}, (proxy, method, args) -> {
+                if (method.getDeclaringClass() == Object.class) return objectMethod(proxy, method, args);
+                GearState state = SoulTools.state(stack);
+                return state.gear != null && state.gear.armor() && state.powered() && state.has("radiation_shielding") ? 1.0 : 0.0;
+            });
+        } catch (ClassNotFoundException | LinkageError ignored) { return null; }
+    }
+
+    private static Object objectMethod(Object proxy, java.lang.reflect.Method method, Object[] args) {
+        return switch (method.getName()) {
+            case "equals" -> proxy == args[0];
+            case "hashCode" -> System.identityHashCode(proxy);
+            case "toString" -> "Soul Tools " + proxy.getClass().getName();
+            default -> null;
+        };
+    }
+
+    @RAD_CAPABILITY@
+
+    private UpgradePlatform() {}
+}

@@ -15,6 +15,22 @@ final class BalanceNetwork {
         @SEND@
     }
 
+    static void drill(ServerPlayer player, int duration) {
+        @SEND_DRILL@
+    }
+
+    static void toggle(String kind, boolean enabled) {
+        @SEND_TOGGLE@
+    }
+
+    static void addons(ServerPlayer player, String definitions) {
+        @SEND_ADDONS@
+    }
+
+    static void bosses(ServerPlayer player, String rows) { @SEND_BOSSES@ }
+
+    static void controls(ServerPlayer player, int bits) { @SEND_CONTROLS@ }
+
     @EXTRA@
 
     private BalanceNetwork() {}

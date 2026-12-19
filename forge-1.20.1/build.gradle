@@ -8,9 +8,14 @@ apply from: '../shared.gradle'
 minecraft {
     mappings channel: 'official', version: minecraft_version
     runs {
+        client {
+            workingDirectory project.file(providers.gradleProperty('testDir').getOrElse('run'))
+            property 'soultech.selftest', providers.gradleProperty('selfTest').getOrElse('false')
+            mods { soultech { source sourceSets.main } }
+        }
         server {
             workingDirectory project.file(providers.gradleProperty('testDir').getOrElse('run'))
-            args '--nogui'
+            args '--nogui', '-mixin.config=soultech.mixins.json'
             property 'soultech.selftest', providers.gradleProperty('selfTest').getOrElse('false')
             mods { soultech { source sourceSets.main } }
         }
@@ -19,4 +24,23 @@ minecraft {
 dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${loader_version}"
 }
+jar {
+    manifest.attributes('MixinConfigs': 'soultech.mixins.json')
+}
 jar.finalizedBy('reobfJar')
+
+repositories {
+    maven { url = 'https://maven.blamejared.com'; content { includeGroup 'mezz.jei' } }
+    maven { url = 'https://maven2.bai.lol'; content { includeGroup 'mcp.mobius.waila' } }
+    maven { url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } }
+    maven { url = 'https://cursemaven.com'; content { includeGroup 'curse.maven' } }
+}
+
+dependencies {
+    compileOnly fg.deobf('mezz.jei:jei-1.20.1-common-api:15.74.0.234')
+    compileOnly fg.deobf('mezz.jei:jei-1.20.1-forge-api:15.74.0.234')
+    compileOnly fg.deobf('maven.modrinth:jade:xJQHCmWJ')
+    compileOnly fg.deobf('maven.modrinth:the-one-probe:e3jbQNls')
+    compileOnly fg.deobf('mcp.mobius.waila:wthit-api:forge-8.21.1')
+    compileOnly fg.deobf('curse.maven:emi-580555:6420945')
+}

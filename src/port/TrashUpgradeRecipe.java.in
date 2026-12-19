@@ -1,0 +1,54 @@
+package net.gasharaujo.soultech;
+
+import net.minecraft.core.NonNullList;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.*;
+import @INPUT@;
+
+final class TrashUpgradeRecipe extends CustomRecipe {
+    private final String tier;
+    @CONSTRUCTOR@
+
+    static RecipeSerializer<TrashUpgradeRecipe> serializer(String tier) { @SERIALIZER@ }
+
+    static String previous(String tier) {
+        return switch (tier) {
+            case "gold" -> "trash_iron";
+            case "diamond" -> "trash_gold";
+            default -> "trash_diamond";
+        };
+    }
+
+    static ItemStack metal(String tier) {
+        return new ItemStack(switch (tier) {
+            case "gold" -> Items.GOLD_INGOT;
+            case "diamond" -> Items.DIAMOND;
+            default -> Items.NETHERITE_INGOT;
+        });
+    }
+
+    private boolean valid(@INPUT@ input) {
+        if (@WIDTH@ != 3 || @HEIGHT@ != 3 || !SoulTools.id(input.getItem(4)).equals(previous(tier))) return false;
+        for (int index : new int[]{0, 2, 6, 8}) if (!input.getItem(index).is(metal(tier).getItem())) return false;
+        for (int index : new int[]{1, 3, 5, 7}) if (!input.getItem(index).is(Items.CACTUS) && !input.getItem(index).is(Items.LAVA_BUCKET)) return false;
+        return true;
+    }
+
+    @Override public boolean matches(@INPUT@ input, net.minecraft.world.level.Level level) { return valid(input); }
+
+    @Override public ItemStack assemble(@INPUT@ input@ASSEMBLE_ARGS@) {
+        return valid(input) ? SoulTools.promoteTrash(input.getItem(4), tier) : ItemStack.EMPTY;
+    }
+
+    @Override public NonNullList<ItemStack> getRemainingItems(@INPUT@ input) {
+        var remainder = NonNullList.withSize(@SIZE@, ItemStack.EMPTY);
+        if (!valid(input)) return remainder;
+        for (int index : new int[]{1, 3, 5, 7}) if (input.getItem(index).is(Items.LAVA_BUCKET)) remainder.set(index, new ItemStack(Items.BUCKET));
+        return remainder;
+    }
+
+    @DIMENSIONS@
+
+    @Override public RecipeSerializer<TrashUpgradeRecipe> getSerializer() { return Platform.TRASH_RECIPES.get(tier).get(); }
+}

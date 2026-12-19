@@ -104,5 +104,6 @@
   "block.soultech.diamond_soul_workbench": "Bancada de Alma de Diamante",
   "block.soultech.netherite_soul_workbench": "Bancada de Alma de Netherite",
   "block.soultech.soul_extractor": "Extrator de Alma",
-  "itemGroup.soultech": "Soul Tech"
+  "itemGroup.soultech": "Soul Tech",
+  "message.soultech.part_tier": "Esta peça exige uma bancada de alma de tier superior."
 }

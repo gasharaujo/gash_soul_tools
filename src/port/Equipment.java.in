@@ -1,44 +1,148 @@
 package net.gasharaujo.soultech;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.SlotAccess;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ClickAction;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 @IMPORTS@
 
-final class Equipment {
-    static void register(@BUS@.IEventBus bus) {
-        @REGISTER@
+final class Equipment extends @ITEM_CLASS@ {
+    Equipment(Item.Properties properties) {
+        super(@SUPER@);
     }
 
-    static Item create(Catalog.Gear gear, Item.Properties properties) {
-        if (gear.armor()) {
-            @ARMOR@
-        }
-        if (!gear.drill()) {
-            @WEAPON@
-        }
-        return new Item(properties) {
-            @Override
-            public float getDestroySpeed(ItemStack stack, BlockState state) {
-                return SoulTools.miningSpeed(stack, state);
-            }
+    @Override
+    public Component getName(ItemStack stack) {
+        Catalog.Gear gear = SoulTools.gear(stack);
+        var part = AddonRegistry.part(SoulTools.state(stack).frameVariant);
+        if (part != null) return Component.literal(part.name());
+        return gear == null ? super.getName(stack) : Component.translatable("item.soultech." + gear.id());
+    }
 
-            @Override
-            public boolean @CORRECT_TOOL@(ItemStack stack, BlockState state) {
-                return SoulTools.correctTool(stack, state);
-            }
+    @Override
+    public float getDestroySpeed(ItemStack stack, BlockState state) {
+        return SoulTools.miningSpeed(stack, state);
+    }
 
-            @Override
-            public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity miner) {
-                if (!Platform.client(level)) SoulTools.consume(stack);
-                return true;
-            }
+    @Override
+    public boolean isCorrectToolForDrops(ItemStack stack, BlockState state) {
+        return SoulTools.correctTool(stack, state);
+    }
+
+    @Override
+    public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity miner) {
+        var gear = SoulTools.gear(stack);
+        if (!Platform.client(level) && gear != null && gear.drill()) {
+            SoulTools.consume(stack);
+            DrillActivity.finished(miner);
+        }
+        return true;
+    }
+
+    @Override
+    public @HURT_TYPE@ hurtEnemy(ItemStack stack, LivingEntity victim, LivingEntity attacker) {
+        if (attacker instanceof net.minecraft.world.entity.player.Player player) {
+            UpgradeEffects.weaponHit(player, victim);
+            SoulTools.weaponHit(player);
+        }
+        @HURT_RETURN@
+    }
+
+    static EquipmentSlot slot(Catalog.Gear gear) {
+        return switch (gear.type()) {
+            case "helmet" -> EquipmentSlot.HEAD;
+            case "chestplate" -> EquipmentSlot.CHEST;
+            case "leggings" -> EquipmentSlot.LEGS;
+            case "boots" -> EquipmentSlot.FEET;
+            default -> EquipmentSlot.MAINHAND;
         };
     }
 
-@EXTRA@
-    private Equipment() {}
+    static ItemStack enchantmentReference(ItemStack stack) {
+        Catalog.Gear gear = SoulTools.gear(stack);
+        if (gear == null) return ItemStack.EMPTY;
+        return enchantmentReference(gear);
+    }
+
+    private static ItemStack enchantmentReference(Catalog.Gear gear) {
+        String material = gear.soul() ? "netherite" : gear.material();
+        String type = switch (gear.type()) {
+            case "drill" -> "pickaxe";
+            case "hammer" -> "axe";
+            case "claws" -> "sword";
+            default -> gear.type();
+        };
+        return new ItemStack(Platform.vanillaItem(material + "_" + type));
+    }
+
+    static boolean canKeepEnchantments(ItemStack stack, Catalog.Gear gear) {
+        ItemStack reference = enchantmentReference(gear);
+        @KEEP_ENCHANTMENTS@
+    }
+
+    @Override
+    public boolean overrideOtherStackedOnMe(ItemStack gear, ItemStack carried, Slot slot, ClickAction action,
+                                            Player player, SlotAccess cursor) {
+        if (action != ClickAction.SECONDARY || !slot.allowModification(player)) return false;
+        boolean removing = carried.isEmpty();
+        if (!removing && !SoulTools.isUpgrade(carried)) return false;
+        var state = SoulTools.state(gear);
+        if (removing && state.upgrades.isEmpty()) return false;
+        if (Platform.client(player.level())) return true;
+        if (removing) {
+            if (SoulTools.canRemoveUpgrade(player, state) && cursor.set(SoulTools.lastUpgrade(state))) {
+                SoulTools.removeUpgrade(player, gear, state);
+            }
+        } else {
+            if (SoulTools.canInstallUpgrade(player, state, carried)
+                    && SoulTools.installUpgrade(player, gear, state, carried)) carried.shrink(1);
+        }
+        slot.setChanged();
+        return true;
+    }
+
+    @Override
+    public boolean overrideStackedOnOther(ItemStack gear, Slot slot, ClickAction action, Player player) {
+        if (action != ClickAction.SECONDARY) return false;
+        ItemStack target = slot.getItem();
+        var state = SoulTools.state(gear);
+        if (target.isEmpty()) {
+            ItemStack removed = SoulTools.lastUpgrade(state);
+            if (removed.isEmpty() || !slot.mayPlace(removed)) return false;
+            if (!Platform.client(player.level()) && SoulTools.canRemoveUpgrade(player, state)
+                    && slot.safeInsert(removed).isEmpty()) {
+                SoulTools.removeUpgrade(player, gear, state);
+            }
+            return true;
+        }
+        if (!SoulTools.isUpgrade(target) || !slot.allowModification(player)) return false;
+        if (Platform.client(player.level())) return true;
+        if (SoulTools.canInstallUpgrade(player, state, target)) {
+            ItemStack taken = slot.safeTake(1, 1, player);
+            if (!taken.isEmpty() && !SoulTools.installUpgrade(player, gear, state, taken)) slot.safeInsert(taken);
+        }
+        return true;
+    }
+
+    static void applyComponents(ItemStack stack, Catalog.Gear gear) {
+        @COMPONENTS@
+    }
+
+    static void attributes(@API@.event.ItemAttributeModifierEvent event) {
+        var gear = SoulTools.gear(event.getItemStack());
+        if (gear == null) return;
+        @ATTRIBUTES@
+    }
+
+    @ENCHANTMENTS@
+    @EXTRA@
 }

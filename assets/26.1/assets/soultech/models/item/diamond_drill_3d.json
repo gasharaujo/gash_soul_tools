@@ -1,0 +1,91 @@
+{
+  "credit": "Made with Blockbench-style modeling, built into mod",
+  "textures": {
+    "particle": "soultech:item/diamond_drill_frame",
+    "frame": "soultech:item/diamond_drill_frame",
+    "motor": "soultech:item/diamond_motor",
+    "drill_bit": "soultech:item/diamond_drill_bit",
+    "crank": "soultech:item/stone_crank"
+  },
+  "elements": [
+    {
+      "name": "Main Frame",
+      "from": [3, 3, 3],
+      "to": [13, 13, 13],
+      "faces": {
+        "north": {"uv": [0, 0, 10, 10], "texture": "#frame"},
+        "east": {"uv": [0, 0, 10, 10], "texture": "#frame"},
+        "south": {"uv": [0, 0, 10, 10], "texture": "#frame"},
+        "west": {"uv": [0, 0, 10, 10], "texture": "#frame"},
+        "up": {"uv": [0, 0, 10, 10], "texture": "#frame"},
+        "down": {"uv": [0, 0, 10, 10], "texture": "#frame"}
+      }
+    },
+    {
+      "name": "Motor Housing",
+      "from": [5, 5, 13],
+      "to": [11, 11, 16],
+      "faces": {
+        "north": {"uv": [0, 0, 6, 6], "texture": "#motor"},
+        "east": {"uv": [0, 0, 3, 6], "texture": "#motor"},
+        "south": {"uv": [0, 0, 6, 6], "texture": "#motor"},
+        "west": {"uv": [0, 0, 3, 6], "texture": "#motor"},
+        "up": {"uv": [0, 0, 6, 3], "texture": "#motor"},
+        "down": {"uv": [0, 0, 6, 3], "texture": "#motor"}
+      }
+    },
+    {
+      "name": "Drill Bit",
+      "from": [7, 7, 0],
+      "to": [9, 9, 3],
+      "rotation": {"origin": [8, 8, 3], "axis": "z", "angle": 0, "rescale": false},
+      "faces": {
+        "north": {"uv": [0, 0, 2, 2], "texture": "#drill_bit"},
+        "east": {"uv": [0, 0, 2, 2], "texture": "#drill_bit"},
+        "south": {"uv": [0, 0, 2, 2], "texture": "#drill_bit"},
+        "west": {"uv": [0, 0, 2, 2], "texture": "#drill_bit"},
+        "up": {"uv": [0, 0, 2, 2], "texture": "#drill_bit"},
+        "down": {"uv": [0, 0, 2, 2], "texture": "#drill_bit"}
+      }
+    },
+    {
+      "name": "Crank Handle",
+      "from": [11, 7, 14],
+      "to": [14, 9, 16],
+      "rotation": {"origin": [11, 8, 15], "axis": "z", "angle": 0, "rescale": false},
+      "faces": {
+        "north": {"uv": [0, 0, 3, 2], "texture": "#crank"},
+        "east": {"uv": [0, 0, 2, 2], "texture": "#crank"},
+        "south": {"uv": [0, 0, 3, 2], "texture": "#crank"},
+        "west": {"uv": [0, 0, 2, 2], "texture": "#crank"},
+        "up": {"uv": [0, 0, 3, 2], "texture": "#crank"},
+        "down": {"uv": [0, 0, 3, 2], "texture": "#crank"}
+      }
+    }
+  ],
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0, 0, 0], "scale": [0.84, 0.84, 0.84]},
+    "thirdperson_righthand": {
+      "rotation": [0, -90, 55],
+      "translation": [0, 2.5, 0],
+      "scale": [0.5, 0.5, 0.5]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, -45, 0],
+      "translation": [0, 4, 0],
+      "scale": [0.7, 0.7, 0.7]
+    }
+  },
+  "groups": [
+    {
+      "name": "rotating_parts",
+      "origin": [8, 8, 3],
+      "children": ["Drill Bit"]
+    },
+    {
+      "name": "crank_parts",
+      "origin": [11, 8, 15],
+      "children": ["Crank Handle"]
+    }
+  ]
+}

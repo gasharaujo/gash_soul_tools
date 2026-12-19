@@ -1,0 +1,18 @@
+package net.gasharaujo.soultech.mixin;
+
+import net.gasharaujo.soultech.SoulTools;
+import net.minecraft.world.entity.player.Player;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(Player.class)
+public abstract class UpgradePlayerMixin {
+    @Inject(method = @ATTACK_METHOD@, at = @At("RETURN"), cancellable = true, remap = false, require = @REQUIRE@)
+    private void soultech$attackStrength(float partialTick, CallbackInfoReturnable<Float> callback) {
+        if (SoulTools.instantAttacks((Player) (Object) this)) callback.setReturnValue(1.0f);
+    }
+
+    @FLIGHT@
+}

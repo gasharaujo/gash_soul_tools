@@ -104,5 +104,6 @@
   "block.soultech.diamond_soul_workbench": "Diamond Soul Workbench",
   "block.soultech.netherite_soul_workbench": "Netherite Soul Workbench",
   "block.soultech.soul_extractor": "Soul Extractor",
-  "itemGroup.soultech": "Soul Tech"
+  "itemGroup.soultech": "Soul Tech",
+  "message.soultech.part_tier": "This part requires a higher-tier soul workbench."
 }

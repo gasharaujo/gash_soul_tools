@@ -1,0 +1,121 @@
+{
+  "credit": "Made with Blockbench-style modeling, built into mod",
+  "textures": {
+    "particle": "soultech:item/diamond_hammer_frame",
+    "frame": "soultech:item/diamond_hammer_frame",
+    "motor": "soultech:item/diamond_motor",
+    "head": "soultech:item/diamond_hammer_head",
+    "crank": "soultech:item/stone_crank"
+  },
+  "elements": [
+    {
+      "name": "Handle Base",
+      "from": [7, 3, 7],
+      "to": [9, 28, 9],
+      "faces": {
+        "north": {"uv": [0, 0, 2, 16], "texture": "#frame"},
+        "east": {"uv": [0, 0, 2, 16], "texture": "#frame"},
+        "south": {"uv": [0, 0, 2, 16], "texture": "#frame"},
+        "west": {"uv": [0, 0, 2, 16], "texture": "#frame"},
+        "up": {"uv": [0, 0, 2, 2], "texture": "#frame"},
+        "down": {"uv": [0, 0, 2, 2], "texture": "#frame"}
+      }
+    },
+    {
+      "name": "Motor Housing",
+      "from": [5, 18, 5],
+      "to": [11, 24, 11],
+      "faces": {
+        "north": {"uv": [0, 0, 6, 6], "texture": "#motor"},
+        "east": {"uv": [0, 0, 6, 6], "texture": "#motor"},
+        "south": {"uv": [0, 0, 6, 6], "texture": "#motor"},
+        "west": {"uv": [0, 0, 6, 6], "texture": "#motor"},
+        "up": {"uv": [0, 0, 6, 6], "texture": "#motor"},
+        "down": {"uv": [0, 0, 6, 6], "texture": "#motor"}
+      }
+    },
+    {
+      "name": "Hammer Head",
+      "from": [3, 0, 3],
+      "to": [13, 6, 13],
+      "faces": {
+        "north": {"uv": [0, 0, 10, 6], "texture": "#head"},
+        "east": {"uv": [0, 0, 10, 6], "texture": "#head"},
+        "south": {"uv": [0, 0, 10, 6], "texture": "#head"},
+        "west": {"uv": [0, 0, 10, 6], "texture": "#head"},
+        "up": {"uv": [0, 0, 10, 10], "texture": "#head"},
+        "down": {"uv": [0, 0, 10, 10], "texture": "#head"}
+      }
+    },
+    {
+      "name": "Crank Handle",
+      "from": [11, 20, 7],
+      "to": [15, 22, 9],
+      "rotation": {"origin": [11, 21, 8], "axis": "z", "angle": 0, "rescale": false},
+      "faces": {
+        "north": {"uv": [0, 0, 4, 2], "texture": "#crank"},
+        "east": {"uv": [0, 0, 2, 2], "texture": "#crank"},
+        "south": {"uv": [0, 0, 4, 2], "texture": "#crank"},
+        "west": {"uv": [0, 0, 2, 2], "texture": "#crank"},
+        "up": {"uv": [0, 0, 4, 2], "texture": "#crank"},
+        "down": {"uv": [0, 0, 4, 2], "texture": "#crank"}
+      }
+    },
+    {
+      "name": "Grip 1 (Main Hand)",
+      "from": [6, 10, 6],
+      "to": [10, 14, 10],
+      "faces": {
+        "north": {"uv": [0, 0, 4, 4], "texture": "#frame"},
+        "east": {"uv": [0, 0, 4, 4], "texture": "#frame"},
+        "south": {"uv": [0, 0, 4, 4], "texture": "#frame"},
+        "west": {"uv": [0, 0, 4, 4], "texture": "#frame"},
+        "up": {"uv": [0, 0, 4, 4], "texture": "#frame"},
+        "down": {"uv": [0, 0, 4, 4], "texture": "#frame"}
+      }
+    },
+    {
+      "name": "Grip 2 (Off Hand)",
+      "from": [6, 14, 6],
+      "to": [10, 17, 10],
+      "faces": {
+        "north": {"uv": [0, 0, 4, 3], "texture": "#frame"},
+        "east": {"uv": [0, 0, 4, 3], "texture": "#frame"},
+        "south": {"uv": [0, 0, 4, 3], "texture": "#frame"},
+        "west": {"uv": [0, 0, 4, 3], "texture": "#frame"},
+        "up": {"uv": [0, 0, 4, 4], "texture": "#frame"},
+        "down": {"uv": [0, 0, 4, 4], "texture": "#frame"}
+      }
+    }
+  ],
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0, -3, 0], "scale": [0.6, 0.6, 0.6]},
+    "thirdperson_righthand": {
+      "rotation": [0, -90, 45],
+      "translation": [1, 3, 0],
+      "scale": [0.6, 0.6, 0.6]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, -45, 0],
+      "translation": [2, 5, 0],
+      "scale": [0.8, 0.8, 0.8]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [0, 90, -45],
+      "translation": [-1, 3, 0],
+      "scale": [0.6, 0.6, 0.6]
+    },
+    "firstperson_lefthand": {
+      "rotation": [0, 45, 0],
+      "translation": [-2, 5, 0],
+      "scale": [0.8, 0.8, 0.8]
+    }
+  },
+  "groups": [
+    {
+      "name": "crank_parts",
+      "origin": [11, 21, 8],
+      "children": ["Crank Handle"]
+    }
+  ]
+}

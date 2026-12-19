@@ -1,0 +1,23 @@
+package net.gasharaujo.soultech;
+
+import net.minecraft.resources.@LOCATION@;
+import snownee.jade.api.BlockAccessor;
+import snownee.jade.api.IBlockComponentProvider;
+import snownee.jade.api.ITooltip;
+import snownee.jade.api.IWailaClientRegistration;
+import snownee.jade.api.IWailaPlugin;
+import snownee.jade.api.WailaPlugin;
+import snownee.jade.api.config.IPluginConfig;
+
+@WailaPlugin@ANNOTATION@
+public final class WorkstationJade implements IWailaPlugin, IBlockComponentProvider {
+    @Override public void registerClient(IWailaClientRegistration registration) {
+        registration.registerBlockComponent(this, Platform.Workstation.class);
+    }
+
+    @Override public @LOCATION@ getUid() { return Platform.key("workstations"); }
+
+    @Override public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+        WorkstationInfo.lines(accessor.getBlockState()).forEach(tooltip::add);
+    }
+}

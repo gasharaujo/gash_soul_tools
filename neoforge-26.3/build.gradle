@@ -8,6 +8,11 @@ apply from: '../shared.gradle'
 neoForge {
     version = loader_version
     runs {
+        client {
+            client()
+            gameDirectory = project.file(providers.gradleProperty('testDir').getOrElse('run'))
+            systemProperty 'soultech.selftest', providers.gradleProperty('selfTest').getOrElse('false')
+        }
         server {
             server()
             gameDirectory = project.file(providers.gradleProperty('testDir').getOrElse('run'))
@@ -15,4 +20,20 @@ neoForge {
         }
     }
     mods { soultech { sourceSet sourceSets.main } }
+}
+
+repositories {
+    maven { url = 'https://maven.blamejared.com'; content { includeGroup 'mezz.jei' } }
+    maven { url = 'https://maven2.bai.lol'; content { includeGroup 'mcp.mobius.waila' } }
+    maven { url = 'https://api.modrinth.com/maven'; content { includeGroup 'maven.modrinth' } }
+    maven { url = 'https://cursemaven.com'; content { includeGroup 'curse.maven' } }
+}
+
+dependencies {
+    compileOnly('mezz.jei:jei-26.3-common-api:31.14.0.72') { transitive = false }
+    compileOnly('mezz.jei:jei-26.3-neoforge-api:31.14.0.72') { transitive = false }
+    compileOnly('maven.modrinth:jade:dVB8U7Td') { transitive = false }
+    compileOnly('maven.modrinth:the-one-probe:VhuLm6OA') { transitive = false }
+    compileOnly('maven.modrinth:wthit:Id8LEy2N') { transitive = false }
+    compileOnly('maven.modrinth:pf-emi:O3574bDX') { transitive = false }
 }

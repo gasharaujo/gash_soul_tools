@@ -1,0 +1,19 @@
+package net.gasharaujo.soultech;
+
+import net.minecraft.nbt.CompoundTag;
+
+public final class EquipmentCompatibility {
+    public static void migrate(CompoundTag stack) {
+        if (!stack.contains("@COUNT@")) return;
+        String id = @GET_ID@;
+        String prefix = Catalog.ID + ":";
+        if (!id.startsWith(prefix)) return;
+        Catalog.Gear gear = Catalog.gear(id.substring(prefix.length()));
+        if (gear == null) return;
+        @STORAGE@
+        stack.putString("id", prefix + Catalog.ASSEMBLED);
+    }
+
+    @ARMOR@
+    private EquipmentCompatibility() {}
+}

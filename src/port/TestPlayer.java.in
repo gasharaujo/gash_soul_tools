@@ -1,11 +1,104 @@
 package net.gasharaujo.soultech;
 
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.@LOCATION@;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import @API@.event.entity.living.LivingDeathEvent;
+import @API@.event.entity.player.PlayerEvent;
 
 final class TestPlayer {
     static boolean recipeExists(net.minecraft.server.MinecraftServer server, String path) {
         return server.getRecipeManager().byKey(@RECIPE_KEY@).isPresent();
+    }
+
+    static net.minecraft.world.item.ItemStack addonRecipe(net.minecraft.server.MinecraftServer server, String path, net.minecraft.world.item.ItemStack ingredient) {
+        @ADDON_RECIPE@
+    }
+
+    static net.minecraft.world.item.ItemStack promoteTrash(ServerPlayer player, net.minecraft.world.item.ItemStack previous) {
+        var level = (ServerLevel) player.level();
+        var server = level.getServer();
+        var gold = net.minecraft.world.item.Items.GOLD_INGOT;
+        var cactus = net.minecraft.world.item.Items.CACTUS;
+        var items = java.util.List.of(new net.minecraft.world.item.ItemStack(gold), new net.minecraft.world.item.ItemStack(cactus), new net.minecraft.world.item.ItemStack(gold),
+                new net.minecraft.world.item.ItemStack(cactus), previous, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LAVA_BUCKET),
+                new net.minecraft.world.item.ItemStack(gold), new net.minecraft.world.item.ItemStack(cactus), new net.minecraft.world.item.ItemStack(gold));
+        @PROMOTE_TRASH@
+    }
+
+    static int chestLoot(ServerPlayer player) {
+        var level = (ServerLevel) player.level();
+        var params = new net.minecraft.world.level.storage.loot.LootParams.Builder(level)
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, player.position())
+                .withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.THIS_ENTITY, player)
+                .create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+        var table = @CHEST_LOOT@;
+        var chest = new net.minecraft.world.SimpleContainer(27);
+        table.fill(chest, params, 123L);
+        int count = 0;
+        for (int slot = 0; slot < chest.getContainerSize(); slot++) if (chest.getItem(slot).is(net.minecraft.world.item.Items.DIAMOND)) count += chest.getItem(slot).getCount();
+        return count;
+    }
+
+    static LivingEntity target(ServerLevel level, String path, double x, double y, double z) {
+        var type = BuiltInRegistries.ENTITY_TYPE.@TEST_REGISTRY_GET@(@TEST_VANILLA_ID@);
+        if (!(type.create(level@TEST_SPAWN_REASON@) instanceof LivingEntity target)) throw new IllegalStateException("Expected living entity");
+        target.setPos(x, y, z);
+        if (target instanceof net.minecraft.world.entity.Mob mob) mob.setNoAi(true);
+        level.addFreshEntity(target);
+        return target;
+    }
+
+    static void verifyMigration() throws java.io.IOException {
+        var old = new net.minecraft.nbt.CompoundTag();
+        old.putString("id", "soultech:soul_helmet");
+        old.putInt("@COUNT@", 1);
+        var outer = new net.minecraft.nbt.CompoundTag();
+        var state = new net.minecraft.nbt.CompoundTag();
+        state.putString("motor", "diamond_motor");
+        state.putInt("charge", 724);
+        state.putString("owner", "old-owner");
+        outer.put("@DATA@", state);
+        old.put("@OUTER@", outer);
+        var bytes = new java.io.ByteArrayOutputStream();
+        net.minecraft.nbt.NbtIo.write(old, new java.io.DataOutputStream(bytes));
+        var restored = net.minecraft.nbt.NbtIo.read(new java.io.DataInputStream(
+                new java.io.ByteArrayInputStream(bytes.toByteArray())));
+        var tag = @RESTORE@;
+        var data = GearState.read(tag);
+        if (!Platform.string(restored, "id").equals("soultech:" + Catalog.ASSEMBLED)
+                || !Catalog.gear("soul_helmet").equals(data.gear) || data.charge != 724 || !data.owner.equals("old-owner")) {
+            throw new IllegalStateException("Saved equipment failed to retain its frame, fuel or owner");
+        }
+    }
+
+    static void defeat(ServerLevel level, ServerPlayer player, String path) {
+        var type = BuiltInRegistries.ENTITY_TYPE.@TEST_REGISTRY_GET@(@TEST_VANILLA_ID@);
+        if (!(type.create(level@TEST_SPAWN_REASON@) instanceof LivingEntity boss)) {
+            throw new IllegalStateException("Expected a living entity " + path);
+        }
+        boss.setHealth(1);
+        Platform.trueDamage(player, boss, 1000);
+    }
+
+    static void reportDefeat(ServerLevel level, ServerPlayer player, EntityType<?> type) {
+        if (!(type.create(level@TEST_SPAWN_REASON@) instanceof LivingEntity boss)) {
+            throw new IllegalStateException("Expected a living boss");
+        }
+        @TEST_GAME_BUS@.post(new LivingDeathEvent(boss, level.damageSources().playerAttack(player)));
+    }
+
+    static void copyAccount(ServerPlayer original, ServerPlayer replacement) {
+        @TEST_GAME_BUS@.post(new PlayerEvent.Clone(replacement, original, true));
+    }
+
+    static ServerPlayer helper(ServerLevel level) {
+        return @API@.common.util.FakePlayerFactory.get(level,
+                new com.mojang.authlib.GameProfile(java.util.UUID.fromString("28df82a3-b3ba-45d8-b85b-650848e80338"),
+                        "SoulToolsHelper"));
     }
 
     static ServerPlayer get(ServerLevel level) {

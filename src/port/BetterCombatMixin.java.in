@@ -1,0 +1,30 @@
+package net.gasharaujo.soultech.mixin;
+
+import net.gasharaujo.soultech.SoulTools;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Pseudo
+@Mixin(targets = "net.bettercombat.logic.WeaponRegistry", remap = false)
+abstract class BetterCombatMixin {
+    @Inject(method = "getAttributes(Lnet/minecraft/world/item/ItemStack;)Lnet/bettercombat/api/WeaponAttributes;", at = @At("HEAD"), cancellable = true, require = 0, remap = false)
+    private static void soultech$weapon(ItemStack stack, CallbackInfoReturnable<Object> callback) {
+        if (stack == null) return;
+        var gear = SoulTools.gear(stack);
+        if (gear == null) return;
+        if (gear.armor() || gear.drill()) {
+            callback.setReturnValue(null);
+            return;
+        }
+        try {
+            var registry = Class.forName("net.bettercombat.logic.WeaponRegistry");
+            var method = registry.getMethod("getAttributes", ItemStack.class);
+            callback.setReturnValue(method.invoke(null, new ItemStack(gear.claws() ? Items.IRON_SWORD : Items.IRON_AXE)));
+        } catch (ReflectiveOperationException | LinkageError ignored) { }
+    }
+}

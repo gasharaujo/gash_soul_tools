@@ -1,0 +1,16 @@
+package net.gasharaujo.soultech.mixin;
+
+import net.gasharaujo.soultech.SoulTools;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+
+@Mixin(LivingEntity.class)
+public abstract class UpgradeFlightMixin {
+    @ModifyVariable(method = @FLIGHT_METHOD@, at = @At("STORE"), ordinal = 0, remap = false, require = @REQUIRE@)
+    private ItemStack soultech$findGlider(ItemStack chest) {
+        return SoulTools.gliderStack((LivingEntity) (Object) this, chest);
+    }
+}

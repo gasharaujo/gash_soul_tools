@@ -1,0 +1,157 @@
+{
+  "credit": "Made with Blockbench-style modeling, built into mod",
+  "textures": {
+    "particle": "soultech:item/diamond_claws_frame",
+    "frame": "soultech:item/diamond_claws_frame",
+    "motor": "soultech:item/diamond_motor",
+    "claw": "soultech:item/diamond_claw_tip",
+    "crank": "soultech:item/stone_crank"
+  },
+  "elements": [
+    {
+      "name": "Base Plate",
+      "from": [4, 10, 4],
+      "to": [12, 12, 12],
+      "faces": {
+        "north": {"uv": [0, 0, 8, 2], "texture": "#frame"},
+        "east": {"uv": [0, 0, 8, 2], "texture": "#frame"},
+        "south": {"uv": [0, 0, 8, 2], "texture": "#frame"},
+        "west": {"uv": [0, 0, 8, 2], "texture": "#frame"},
+        "up": {"uv": [0, 0, 8, 8], "texture": "#frame"},
+        "down": {"uv": [0, 0, 8, 8], "texture": "#frame"}
+      }
+    },
+    {
+      "name": "Motor Housing",
+      "from": [5, 12, 5],
+      "to": [11, 14, 11],
+      "faces": {
+        "north": {"uv": [0, 0, 6, 2], "texture": "#motor"},
+        "east": {"uv": [0, 0, 6, 2], "texture": "#motor"},
+        "south": {"uv": [0, 0, 6, 2], "texture": "#motor"},
+        "west": {"uv": [0, 0, 6, 2], "texture": "#motor"},
+        "up": {"uv": [0, 0, 6, 6], "texture": "#motor"},
+        "down": {"uv": [0, 0, 6, 6], "texture": "#motor"}
+      }
+    },
+    {
+      "name": "Claw 1 (Thumb)",
+      "from": [3, 2, 7],
+      "to": [5, 10, 9],
+      "rotation": {"origin": [4, 10, 8], "axis": "x", "angle": -22.5, "rescale": false},
+      "faces": {
+        "north": {"uv": [0, 0, 2, 8], "texture": "#claw"},
+        "east": {"uv": [0, 0, 2, 8], "texture": "#claw"},
+        "south": {"uv": [0, 0, 2, 8], "texture": "#claw"},
+        "west": {"uv": [0, 0, 2, 8], "texture": "#claw"},
+        "up": {"uv": [0, 0, 2, 2], "texture": "#claw"},
+        "down": {"uv": [0, 0, 2, 2], "texture": "#claw"}
+      }
+    },
+    {
+      "name": "Claw 2 (Index)",
+      "from": [5, 0, 6],
+      "to": [7, 10, 8],
+      "rotation": {"origin": [6, 10, 7], "axis": "x", "angle": -45, "rescale": false},
+      "faces": {
+        "north": {"uv": [0, 0, 2, 10], "texture": "#claw"},
+        "east": {"uv": [0, 0, 2, 10], "texture": "#claw"},
+        "south": {"uv": [0, 0, 2, 10], "texture": "#claw"},
+        "west": {"uv": [0, 0, 2, 10], "texture": "#claw"},
+        "up": {"uv": [0, 0, 2, 2], "texture": "#claw"},
+        "down": {"uv": [0, 0, 2, 2], "texture": "#claw"}
+      }
+    },
+    {
+      "name": "Claw 3 (Middle)",
+      "from": [7, 0, 6],
+      "to": [9, 10, 8],
+      "rotation": {"origin": [8, 10, 7], "axis": "x", "angle": -45, "rescale": false},
+      "faces": {
+        "north": {"uv": [0, 0, 2, 10], "texture": "#claw"},
+        "east": {"uv": [0, 0, 2, 10], "texture": "#claw"},
+        "south": {"uv": [0, 0, 2, 10], "texture": "#claw"},
+        "west": {"uv": [0, 0, 2, 10], "texture": "#claw"},
+        "up": {"uv": [0, 0, 2, 2], "texture": "#claw"},
+        "down": {"uv": [0, 0, 2, 2], "texture": "#claw"}
+      }
+    },
+    {
+      "name": "Claw 4 (Ring)",
+      "from": [9, 0, 6],
+      "to": [11, 10, 8],
+      "rotation": {"origin": [10, 10, 7], "axis": "x", "angle": -45, "rescale": false},
+      "faces": {
+        "north": {"uv": [0, 0, 2, 10], "texture": "#claw"},
+        "east": {"uv": [0, 0, 2, 10], "texture": "#claw"},
+        "south": {"uv": [0, 0, 2, 10], "texture": "#claw"},
+        "west": {"uv": [0, 0, 2, 10], "texture": "#claw"},
+        "up": {"uv": [0, 0, 2, 2], "texture": "#claw"},
+        "down": {"uv": [0, 0, 2, 2], "texture": "#claw"}
+      }
+    },
+    {
+      "name": "Claw 5 (Pinky)",
+      "from": [11, 2, 7],
+      "to": [13, 10, 9],
+      "rotation": {"origin": [12, 10, 8], "axis": "x", "angle": -22.5, "rescale": false},
+      "faces": {
+        "north": {"uv": [0, 0, 2, 8], "texture": "#claw"},
+        "east": {"uv": [0, 0, 2, 8], "texture": "#claw"},
+        "south": {"uv": [0, 0, 2, 8], "texture": "#claw"},
+        "west": {"uv": [0, 0, 2, 8], "texture": "#claw"},
+        "up": {"uv": [0, 0, 2, 2], "texture": "#claw"},
+        "down": {"uv": [0, 0, 2, 2], "texture": "#claw"}
+      }
+    },
+    {
+      "name": "Crank Handle",
+      "from": [11, 11, 7],
+      "to": [14, 13, 9],
+      "rotation": {"origin": [11, 12, 8], "axis": "z", "angle": 0, "rescale": false},
+      "faces": {
+        "north": {"uv": [0, 0, 3, 2], "texture": "#crank"},
+        "east": {"uv": [0, 0, 2, 2], "texture": "#crank"},
+        "south": {"uv": [0, 0, 3, 2], "texture": "#crank"},
+        "west": {"uv": [0, 0, 2, 2], "texture": "#crank"},
+        "up": {"uv": [0, 0, 3, 2], "texture": "#crank"},
+        "down": {"uv": [0, 0, 3, 2], "texture": "#crank"}
+      }
+    }
+  ],
+  "display": {
+    "gui": {"rotation": [30, 225, 0], "translation": [0, 1, 0], "scale": [0.85, 0.85, 0.85]},
+    "thirdperson_righthand": {
+      "rotation": [0, -90, 0],
+      "translation": [0, 2, 0],
+      "scale": [0.6, 0.6, 0.6]
+    },
+    "firstperson_righthand": {
+      "rotation": [0, -45, 0],
+      "translation": [0, 4, 0],
+      "scale": [0.8, 0.8, 0.8]
+    },
+    "thirdperson_lefthand": {
+      "rotation": [0, 90, 0],
+      "translation": [0, 2, 0],
+      "scale": [0.6, 0.6, 0.6]
+    },
+    "firstperson_lefthand": {
+      "rotation": [0, 45, 0],
+      "translation": [0, 4, 0],
+      "scale": [0.8, 0.8, 0.8]
+    }
+  },
+  "groups": [
+    {
+      "name": "claws",
+      "origin": [8, 10, 7],
+      "children": ["Claw 1 (Thumb)", "Claw 2 (Index)", "Claw 3 (Middle)", "Claw 4 (Ring)", "Claw 5 (Pinky)"]
+    },
+    {
+      "name": "crank_parts",
+      "origin": [11, 12, 8],
+      "children": ["Crank Handle"]
+    }
+  ]
+}

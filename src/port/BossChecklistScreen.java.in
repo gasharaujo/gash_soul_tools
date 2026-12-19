@@ -1,0 +1,56 @@
+package net.gasharaujo.soultech;
+
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.StringWidget;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+final class BossChecklistScreen extends Screen {
+    private record Boss(boolean complete, String id) {
+        Component label() {
+            var name = Component.translatable("entity." + id.replace(':', '.').replace('/', '.'));
+            return Component.literal(complete ? "[✓] " : "[ ] ").append(name)
+                    .withStyle(complete ? ChatFormatting.GREEN : ChatFormatting.GRAY);
+        }
+    }
+
+    private final List<Boss> bosses;
+    private int page;
+
+    BossChecklistScreen(String rows) {
+        super(Component.translatable("key.soultech.boss_checklist"));
+        bosses = rows.lines().filter(row -> row.length() > 1)
+                .map(row -> new Boss(row.charAt(0) == '1', row.substring(1))).toList();
+    }
+
+    @Override protected void init() {
+        int perPage = Math.max(1, (height - 72) / 20);
+        int pages = Math.max(1, (bosses.size() + perPage - 1) / perPage);
+        page = Math.min(page, pages - 1);
+        long count = bosses.stream().filter(Boss::complete).count();
+        var heading = Component.translatable("message.soultech.boss_checklist", count, bosses.size());
+        int headingWidth = font.width(heading);
+        addRenderableWidget(new StringWidget((width - headingWidth) / 2, 12, headingWidth, 20, heading, font));
+        int listWidth = Math.min(width - 16, 240);
+        int listX = (width - listWidth) / 2;
+        for (int i = page * perPage; i < Math.min(bosses.size(), (page + 1) * perPage); i++) {
+            addRenderableWidget(new StringWidget(listX, 35 + (i % perPage) * 20, listWidth, 20, bosses.get(i).label(), font));
+        }
+        int center = width / 2;
+        var previous = Button.builder(Component.literal("<"), button -> { page--; rebuildWidgets(); })
+                .bounds(center - 100, height - 28, 32, 20).build();
+        previous.active = page > 0;
+        addRenderableWidget(previous);
+        var pageLabel = Component.literal((page + 1) + " / " + pages);
+        int pageWidth = font.width(pageLabel);
+        addRenderableWidget(new StringWidget(center - pageWidth / 2, height - 28, pageWidth, 20, pageLabel, font));
+        var next = Button.builder(Component.literal(">"), button -> { page++; rebuildWidgets(); })
+                .bounds(center + 68, height - 28, 32, 20).build();
+        next.active = page + 1 < pages;
+        addRenderableWidget(next);
+    }
+
+    @Override public boolean isPauseScreen() { return false; }
+}

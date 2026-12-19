@@ -1,23 +1,48 @@
 # Gash's Soul Tools
 
-Mod de ferramentas, armas e armaduras modulares criado por **Gasharaujo**. A versão 1.0.0 suporta Forge 1.20.1 e NeoForge 1.21.1, 26.1.2 e 26.3.
+Mod de ferramentas, armas e armaduras modulares criado por **Gasharaujo**. A versão 1.0.1 suporta Forge 1.20.1 e NeoForge 1.21.1, 26.1.2 e 26.3.
 
 ## Como usar
 
 1. Faça uma Bancada de Almas de madeira. Agache e clique nela com a carcaça na mão principal e o motor na mão secundária para montar o equipamento.
 2. Com o equipamento na mão principal, repita o gesto com uma câmara, um motor ou um upgrade na mão secundária. Com a mão secundária vazia, retire primeiro o último upgrade instalado e depois a câmara.
-3. Para recarregar, agache e clique com o equipamento no ar. As manivelas giram sem combustível. Os motores de ferro e ouro usam carvão mineral ou vegetal do inventário. Aponte os motores de diamante e netherite para um bloco-fonte de lava ao alcance. O motor de alma tem usos ilimitados.
-4. Nas bancadas de diamante ou netherite, converta carcaças e motores de netherite com 16 estrelas na mão secundária. Converta upgrades de velocidade de estrela e fortuna de coelho deixando a mão secundária vazia.
-5. Agache e clique no Extrator de Almas com o equipamento na mão principal e a outra vazia. O extrator desmonta o equipamento, devolve as peças e credita as almas consumidas.
+3. Para recarregar, agache e clique com o equipamento no ar. As manivelas giram sem combustível. Os motores de ferro e ouro usam carvão mineral ou vegetal do inventário. Os motores de diamante e netherite usam uma fonte de lava, um balde de lava ou 1.000 mB de lava de um tanque no inventário. O motor de alma tem usos ilimitados.
+4. Nas bancadas de diamante ou netherite, converta carcaças e motores de netherite com 16 estrelas. A criação cobra ¼ de alma para armadura ou uma alma para armas e ferramentas. Para criar o motor de arma ou ferramenta, segure as estrelas na mão principal e o motor na secundária. Uma câmara de alma custa uma alma e 16 estrelas e admite upgrades ilimitados. Para converter um upgrade, use a versão de netherite, básica ou o tipo de dano e quatro estrelas na bancada. O custo é de ¼ de alma.
+5. Agache e clique no Extrator de Almas com o equipamento montado ou a peça solta na mão principal e a outra vazia. O extrator devolve as almas e estrelas do Nether registradas, além da peça de base usada na conversão.
 
-O jogador recebe uma alma ao iniciar. A opção `startingSoulQuarters` configura o saldo inicial em quartos de alma. Uma peça de alma em ferramenta ou arma custa quatro quartos e uma peça de alma em armadura custa um quarto. Cada upgrade de alma custa quatro quartos. O equipamento com alma fica vinculado ao jogador que a investiu para fins de recarga, alteração e reembolso.
+O jogador recebe uma alma ao iniciar. A primeira vitória contra o Dragão do End e contra o Wither rende uma alma por chefe. Cada tipo de chefe de mod identificado por tag rende ¼ de alma uma vez por jogador. Um pacote de dados pode acrescentar chefes à tag de entidade `#soultech:bosses`. A opção `startingSoulQuarters` configura o saldo inicial em quartos de alma. Uma peça de alma em ferramenta ou arma custa quatro quartos e uma peça de alma em armadura custa um quarto. Cada upgrade de alma custa um quarto. A câmara de alma custa quatro quartos. O equipamento com alma fica vinculado ao jogador que a investiu para fins de recarga, alteração e reembolso.
+
+## Equipamento e integrações
+
+O ID `soultech:assembled_equipment` é compartilhado pelos equipamentos montados. Cada pilha guarda a carcaça, o motor, a câmara, a carga e os upgrades. Equipamentos salvos com os IDs antigos são convertidos ao carregar o NBT. Encantamentos usam a família vanilla da carcaça, como picareta, machado, espada ou a peça de armadura correspondente.
+
+JEI e EMI exibem as combinações da Bancada de Almas, as conversões Soul e os possíveis minérios de Boon of Stone. Em Minecraft 26.x, a integração EMI usa o EMI Port Forward. Jade, WTHIT, The One Probe e os Reading Glasses do Bibliomania exibem instruções da bancada e do extrator quando o mod correspondente está presente. A proteção contra radiação integra o Mekanism e Respiração usa os eventos de oxigênio do Ad Astra quando disponíveis.
+
+## Guia no jogo
+
+Com GuideME instalado, passe o mouse sobre uma peça ou bloco do mod e pressione **G**. O guia explica a progressão, as peças, os efeitos e as receitas básicas em português e inglês. Os tooltips das bancadas e do extrator também mostram as instruções de uso.
+
+A bancada troca carcaça, motor ou câmara e devolve a peça anterior. Para mexer nos upgrades, use o clique direito no inventário como numa trouxa. Um segundo jogador pode agachar e clicar na pessoa para girar as manivelas da armadura que ela estiver vestindo.
 
 ## Receitas complementares
 
 - A carcaça de armadura usa uma peça vanilla do mesmo material e uma base de upgrade. As carcaças de brocas usam picareta, machado, pá, enxada e espada do mesmo material.
-- O upgrade de multiplicação usa bloco de ferro, upgrade de fortuna de lápis-lazúli e estrela do Nether na mesa de ferraria. A broca ou arma deve ter motor e carcaça de alma.
+- As receitas dos upgrades usam a base de upgrade ou o tier anterior no centro. Os níveis somados são 1, 2, 3, 4 e 5 nos tiers ferro, ouro, diamante, netherite e alma. Upgrades de tipo de dano e outros básicos são únicos por função e podem ser convertidos diretamente.
 - No Memory Accessor, `D` é a engrenagem de diamante, `O` é o bloco de ouro e `S` é a estrela do Nether.
 - Na 1.20.1 e na 1.21.1, a câmara de pedra tem uma receita alternativa com couro de coelho para mundos em que a trouxa está desabilitada.
+
+## Addons
+
+Pacotes de dados podem adicionar novos upgrades, tiers de upgrades, carcaças, motores e câmaras. Mods Java podem adicionar efeitos personalizados pela API `AddonRegistry`. Consulte [ADDONS.md](ADDONS.md) para os formatos de dados e receitas.
+
+## Novidades da versão 1.0.1
+
+- Energia FE: o upgrade com bloco de redstone converte energia de baterias do inventário em usos (100 FE por uso, ou 50 FE com Alma).
+- Também é possível recarregar motores de lava com tanques de mochilas Sophisticated, inclusive mochilas equipadas.
+- A tecla B abre a lista de chefes, com o progresso pessoal e chefes identificados pelas tags do jogo e dos mods instalados.
+- A configuração `stackUpgrades` controla o acúmulo de upgrades de um mesmo tipo. O valor padrão é `true`.
+- As bancadas restringem os tiers das peças e as carcaças restringem os tiers de upgrades. Upgrades Soul são uma exceção à restrição de tier da carcaça.
+- Multiply Soul fornece Fortuna/Saque 255. Upgrades antigos de velocidade e fortuna são migrados para os equivalentes de ferro, ouro e netherite.
 
 ## Compilação
 
