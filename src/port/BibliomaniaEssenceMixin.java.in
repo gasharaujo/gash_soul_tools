@@ -1,0 +1,19 @@
+package net.gasharaujo.soultech.mixin;
+
+import net.gasharaujo.soultech.SoulTools;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.player.Player;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
+import org.spongepowered.asm.mixin.injection.Constant;
+import org.spongepowered.asm.mixin.injection.ModifyConstant;
+
+@Pseudo
+@Mixin(targets = "com.mowmaster.bibliomania.Blocks.EssenceBook.EssenceBookBlock", remap = false)
+abstract class BibliomaniaEssenceMixin {
+    @ModifyConstant(method = "killAction", constant = @Constant(longValue = 10L), require = 0, remap = false)
+    private static long soultech$cooldown(long original, ServerLevel level, BlockPos pos, Player player) {
+        return SoulTools.bookCooldown(player, original);
+    }
+}

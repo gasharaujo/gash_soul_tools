@@ -73,6 +73,7 @@ public final class LostLabsProbe {
                         player.setItemSlot(EquipmentSlot.HEAD, stack);
                         if (net.neoforged.fml.ModList.get().isLoaded("bettercombat")) verifyBetterCombat(tools, gear, motor, soul);
                         if (net.neoforged.fml.ModList.get().isLoaded("heads")) verifyHeads(player, tools, gear, motor, soul);
+                        if (net.neoforged.fml.ModList.get().isLoaded("bibliomania")) verifyBibliomania(player, tools, gear, motor);
                         if (net.neoforged.fml.ModList.get().isLoaded("sophisticatedbackpacks")) {
                             verifySophisticated(player, tools, gear, motor);
                             sophisticated = true;
@@ -131,6 +132,74 @@ public final class LostLabsProbe {
             check((lookup.invoke(null, stack) != null) == (id.endsWith("claws") || id.endsWith("hammer")), "Better Combat attributes for " + id);
         }
         System.out.println("SOULTECH_BETTER_COMBAT_PASSED");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void verifyBibliomania(net.minecraft.server.level.ServerPlayer player, Class<?> tools,
+                                         java.lang.reflect.Method gear, Class<?> motor) throws Exception {
+        var diamond = java.util.Arrays.stream(motor.getEnumConstants())
+                .filter(value -> ((Enum<?>) value).name().equals("DIAMOND")).findFirst().orElseThrow();
+        var make = tools.getMethod("make", gear.getReturnType(), motor);
+        var stateMethod = tools.getMethod("state", ItemStack.class);
+        var claws = (ItemStack) make.invoke(null, gear.invoke(null, "diamond_claws"), diamond);
+        var state = stateMethod.invoke(null, claws);
+        state.getClass().getField("charge").setInt(state, 4);
+        ((java.util.List<String>) state.getClass().getField("upgrades").get(state)).addAll(java.util.List.of(
+                "speed_diamond", "fortune_iron", "multiply_iron", "beheading_soul", "damage_type_igneous"));
+        tools.getMethod("save", ItemStack.class, state.getClass()).invoke(null, claws, state);
+        var actions = Class.forName("com.mowmaster.bibliomania.Blocks.MobBook.MobBookActions");
+        var weapon = actions.getMethod("isKillWeapon", ItemStack.class);
+        check((boolean) weapon.invoke(null, claws), "powered claws accepted by Bibliomania");
+        var hammer = (ItemStack) make.invoke(null, gear.invoke(null, "diamond_hammer"), diamond);
+        var hammerState = stateMethod.invoke(null, hammer);
+        check(!(boolean) weapon.invoke(null, hammer), "empty hammer rejected by Bibliomania");
+        hammerState.getClass().getField("charge").setInt(hammerState, 2);
+        tools.getMethod("save", ItemStack.class, hammerState.getClass()).invoke(null, hammer, hammerState);
+        check((boolean) weapon.invoke(null, hammer), "powered hammer accepted by Bibliomania");
+
+        var level = (net.minecraft.server.level.ServerLevel) player.level();
+        var pos = player.blockPosition().offset(4, 0, 0);
+        var block = BuiltInRegistries.BLOCK.getValue(Identifier.parse("bibliomania:essence_book"));
+        check(level.setBlockAndUpdate(pos, block.defaultBlockState()), "place the real Essence Book");
+        var book = level.getBlockEntity(pos);
+        check(book != null, "book block entity exists");
+        var contentsClass = Class.forName("com.mowmaster.bibliomania.Blocks.EssenceBook.EssenceContents");
+        var cow = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse("minecraft:cow"));
+        var contents = contentsClass.getConstructor(java.util.Optional.class, net.minecraft.core.component.DataComponentMap.class,
+                float.class, int.class, long.class, int.class, int.class, int.class)
+                .newInstance(java.util.Optional.of(cow), net.minecraft.core.component.DataComponentMap.EMPTY, 1f, 30,
+                        level.getGameTime() + 1000, 0, 0, 0);
+        book.getClass().getMethod("setContents", contentsClass).invoke(book, contents);
+        var lastKill = book.getClass().getDeclaredField("lastKill");
+        lastKill.setAccessible(true);
+        lastKill.setLong(book, level.getGameTime() - 2);
+        var previous = player.getMainHandItem();
+        boolean crouched = player.isShiftKeyDown();
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, claws);
+        player.setShiftKeyDown(true);
+        try {
+            var bookBlock = Class.forName("com.mowmaster.bibliomania.Blocks.EssenceBook.EssenceBookBlock");
+            bookBlock.getMethod("killAction", net.minecraft.server.level.ServerLevel.class, net.minecraft.core.BlockPos.class,
+                    net.minecraft.world.entity.player.Player.class).invoke(null, level, pos, player);
+            var after = book.getClass().getMethod("getContents").invoke(book);
+            check((int) contentsClass.getMethod("stored").invoke(after) == 28, "bulk book action stops at the two available uses");
+            check(state.getClass().getField("charge").getInt(stateMethod.invoke(null, claws)) == 0, "book spends one use per creature");
+            var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                    new net.minecraft.world.phys.AABB(pos).inflate(3));
+            int beef = drops.stream().map(net.minecraft.world.entity.item.ItemEntity::getItem)
+                    .filter(item -> item.is(net.minecraft.world.item.Items.BEEF) || item.is(net.minecraft.world.item.Items.COOKED_BEEF))
+                    .mapToInt(ItemStack::getCount).sum();
+            check(beef >= 2 && beef % 2 == 0, "book drops include the multiplication upgrade");
+            if (net.neoforged.fml.ModList.get().isLoaded("heads")) {
+                check(drops.stream().anyMatch(drop -> BuiltInRegistries.ITEM.getKey(drop.getItem().getItem()).toString().equals("heads:cow_head")),
+                        "book loot includes beheading upgrade");
+            }
+            System.out.println("SOULTECH_BIBLIOMANIA_1_1_0_PASSED");
+        } finally {
+            player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, previous);
+            player.setShiftKeyDown(crouched);
+            level.removeBlock(pos, false);
+        }
     }
 
     @SuppressWarnings("unchecked")

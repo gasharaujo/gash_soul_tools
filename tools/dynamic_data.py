@@ -25,10 +25,12 @@ def generate_dynamic_data(root, out, port, java, shared):
     write("soultech.mixins.json", {
         "required": True, "minVersion": "0.8", "package": "net.gasharaujo.soultech.mixin",
         "compatibilityLevel": "JAVA_17" if forge else "JAVA_21",
-        "mixins": ["BetterCombatMixin", "SavedEquipmentMixin", "UpgradePlayerMixin", "UpgradeStepMixin"] + (["LootingMixin"] if not modern and not forge else []) + (["ChestLootMixin"] if not forge else []) + (["GildedMixin"] if modern else ["UpgradeFlightMixin"]),
+        "mixins": ["BibliomaniaWeaponMixin", "BibliomaniaEssenceMixin", "BetterCombatMixin", "SavedEquipmentMixin", "UpgradePlayerMixin", "UpgradeStepMixin"] + (["LootingMixin"] if not modern and not forge else []) + (["ChestLootMixin"] if not forge else []) + (["GildedMixin"] if modern else ["UpgradeFlightMixin"]),
         "client": ["CombatModelMixin"] if modern else ["EquipmentLayerMixin", "CombatModelMixin", "HammerHeldMixin"],
         "injectors": {"defaultRequire": 1},
     })
+    java("BibliomaniaWeaponMixin", shared)
+    java("BibliomaniaEssenceMixin", shared)
     java("BetterCombatMixin", shared)
     load_desc = "(Ljava/io/DataInput;" + ("I" if forge else "") + "Lnet/minecraft/nbt/NbtAccounter;)Lnet/minecraft/nbt/CompoundTag;"
     methods = ['"load' + load_desc + '"']

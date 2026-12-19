@@ -1,6 +1,6 @@
 # Gash's Soul Tools
 
-Mod de ferramentas, armas e armaduras modulares criado por **Gasharaujo**. A versão 1.0.1 suporta Forge 1.20.1 e NeoForge 1.21.1, 26.1.2 e 26.3.
+Mod de ferramentas, armas e armaduras modulares criado por **Gasharaujo**. A versão 1.1.0 suporta Forge 1.20.1 e NeoForge 1.21.1, 26.1.2 e 26.3.
 
 ## Como usar
 
@@ -34,6 +34,12 @@ A bancada troca carcaça, motor ou câmara e devolve a peça anterior. Para mexe
 ## Addons
 
 Pacotes de dados podem adicionar novos upgrades, tiers de upgrades, carcaças, motores e câmaras. Mods Java podem adicionar efeitos personalizados pela API `AddonRegistry`. Consulte [ADDONS.md](ADDONS.md) para os formatos de dados e receitas.
+
+## Novidades da versão 1.1.0
+
+- Armas energizadas podem operar o Book of Essence do Bibliomania, com consumo por criatura, upgrades de saque, tipos de dano e velocidade.
+- A recarga por combustível aproveita os itens e tanques disponíveis até a capacidade do motor, preservando a cadência de processamento. A recarga FE utiliza a energia disponível até a capacidade restante.
+- A animação das garras em terceira pessoa ganhou uma trajetória lateral com preparação, golpe e recuperação.
 
 ## Novidades da versão 1.0.1
 

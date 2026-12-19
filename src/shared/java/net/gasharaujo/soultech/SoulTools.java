@@ -7,6 +7,7 @@ import java.util.Map;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.InteractionHand;
@@ -647,42 +648,44 @@ public final class SoulTools {
             if (state.recharge(tick)) save(tool, state);
             return true;
         }
+        boolean recharged = false;
         if (state.motor.coal()) {
-            ItemStack fuel = player.getItemInHand(hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
-            if (!fuel.is(Items.COAL) && !fuel.is(Items.CHARCOAL)) {
-                fuel = ItemStack.EMPTY;
-                for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
-                    ItemStack candidate = player.getInventory().getItem(slot);
-                    if (candidate.is(Items.COAL) || candidate.is(Items.CHARCOAL)) {
-                        fuel = candidate;
-                        break;
-                    }
-                }
-            }
-            if (fuel.isEmpty()) {
-                message(player, "coal");
-            } else if (state.recharge(tick)) {
+            while (state.hasFuelRoom()) {
+                ItemStack fuel = coalFuel(player, hand);
+                if (fuel.isEmpty()) break;
+                if (!state.recharge(tick)) break;
                 if (!player.getAbilities().instabuild) fuel.shrink(1);
-                save(tool, state);
+                recharged = true;
             }
-            return true;
-        }
-        if (state.motor.lava()) {
-            if (!state.recharge(tick)) return true;
+            if (!recharged && state.hasFuelRoom()) message(player, "coal");
+        } else if (state.motor.lava()) {
             Vec3 start = player.getEyePosition();
             Vec3 end = start.add(player.getLookAngle().scale(Platform.reach(player)));
             BlockHitResult hit = level.clip(new ClipContext(start, end, ClipContext.Block.OUTLINE, ClipContext.Fluid.SOURCE_ONLY, player));
             BlockPos pos = hit.getBlockPos();
             boolean source = hit.getType() == HitResult.Type.BLOCK && level.getBlockState(pos).is(Blocks.LAVA)
                     && level.getFluidState(pos).isSource() && level.mayInteract(player, pos);
-            if ((source && (player.getAbilities().instabuild || level.removeBlock(pos, false)))
-                    || LavaFuel.consume(player, hand)) {
-                save(tool, state);
-            } else {
-                message(player, "lava");
+            while (state.hasFuelRoom()) {
+                boolean fueled = source && (player.getAbilities().instabuild || level.removeBlock(pos, false));
+                if (!player.getAbilities().instabuild) source = false;
+                if (!fueled && !LavaFuel.consume(player, hand)) break;
+                if (!state.recharge(tick)) break;
+                recharged = true;
             }
+            if (!recharged && state.hasFuelRoom()) message(player, "lava");
         }
+        if (recharged) save(tool, state);
         return true;
+    }
+
+    private static ItemStack coalFuel(Player player, InteractionHand hand) {
+        ItemStack other = player.getItemInHand(hand == InteractionHand.MAIN_HAND ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
+        if (other.is(Items.COAL) || other.is(Items.CHARCOAL)) return other;
+        for (int slot = 0; slot < player.getInventory().getContainerSize(); slot++) {
+            ItemStack candidate = player.getInventory().getItem(slot);
+            if (candidate.is(Items.COAL) || candidate.is(Items.CHARCOAL)) return candidate;
+        }
+        return ItemStack.EMPTY;
     }
 
     public static void tick(Player player) {
@@ -849,6 +852,28 @@ public final class SoulTools {
             return true;
         }
         return false;
+    }
+
+    public static boolean bookWeapon(ItemStack stack) {
+        GearState state = state(stack);
+        return state.gear != null && !state.gear.armor() && !state.gear.drill() && state.powered();
+    }
+
+    public static void beginBookKill(Player player) {
+        UpgradeLoot.resetLooting(player);
+    }
+
+    public static net.minecraft.world.damagesource.DamageSource bookDamageSource(Player player,
+            net.minecraft.world.damagesource.DamageSource original) {
+        if (!bookWeapon(player.getMainHandItem()) || !(player.level() instanceof ServerLevel level)) return original;
+        String type = UpgradeEffects.damageType(player);
+        return type.isEmpty() ? original : UpgradePlatform.damageSource(level, player, type);
+    }
+
+    public static long bookCooldown(Player player, long ticks) {
+        if (!bookWeapon(player.getMainHandItem())) return ticks;
+        if (instantAttacks(player)) return 1;
+        return Math.max(1, (long) Math.ceil(ticks / Math.pow(2, UpgradeEffects.weaponAmount(player, "speed", 1))));
     }
 
     public static void weaponHit(Player player) {

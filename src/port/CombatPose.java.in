@@ -107,8 +107,8 @@ public final class CombatPose {
             aim(off, pose.grip(false));
             STRETCHED.put(model, true);
         } else if (frame.progress > 0) {
-            claw(main, clawStrike(frame.progress, true), side);
-            if (frame.dual) claw(off, clawStrike(frame.progress, false), -side);
+            claw(main, frame.progress, true, frame.dual, side);
+            if (frame.dual) claw(off, frame.progress, false, true, -side);
         }
     }
 
@@ -121,10 +121,22 @@ public final class CombatPose {
         arm.yScale = Math.max(.83f, Math.min(1.16f, distance / .625f));
     }
 
-    private static void claw(ModelPart arm, float strike, float side) {
-        arm.xRot = -.55f - .9f * strike;
-        arm.yRot = side * (-.8f + 1.8f * strike);
-        arm.zRot = side * (.45f - .65f * strike);
+    private static void claw(ModelPart arm, float progress, boolean main, boolean dual, float side) {
+        float start = main ? 0 : .46f;
+        float duration = dual ? .54f : 1;
+        float phase = (progress - start) / duration;
+        if (phase <= 0 || phase >= 1) return;
+        // Wind out from the shoulder, sweep across the chest, then recover.
+        float wind = phase < .25f ? ease(phase / .25f) : 1;
+        float sweep = phase < .25f ? 0 : phase < .62f ? ease((phase - .25f) / .37f) : 1;
+        float recover = phase <= .62f ? 1 : 1 - ease((phase - .62f) / .38f);
+        float blend = wind * recover;
+        float yaw = side * (1.10f - 2.15f * sweep);
+        float pitch = -1.48f + .18f * sweep;
+        float roll = side * (.12f - .10f * sweep);
+        arm.xRot += (pitch - arm.xRot) * blend;
+        arm.yRot += (yaw - arm.yRot) * blend;
+        arm.zRot += (roll - arm.zRot) * blend;
     }
 
     static Vector3f hammerModelGrip(boolean main) {

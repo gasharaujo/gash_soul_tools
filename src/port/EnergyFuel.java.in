@@ -8,16 +8,20 @@ final class EnergyFuel {
         if (!state.has("energy") || state.motor == Catalog.Motor.NONE || state.motor == Catalog.Motor.SOUL) return false;
         if (player.level().getGameTime() % 20 != 0) return false;
         int cost = state.soul("energy") ? 50 : 100;
-        int needed = (int) Math.min(64, Math.max(0, (state.capacity() * 2L - state.charge - state.pending) / 2));
+        int needed = (int) Math.min(Integer.MAX_VALUE / cost, Math.max(0, (state.capacity() * 2L - state.charge - state.pending) / 2));
         if (needed == 0) return false;
         var inventory = player.getInventory();
-        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+        boolean recharged = false;
+        for (int slot = 0; slot < inventory.getContainerSize() && needed > 0; slot++) {
             ItemStack battery = inventory.getItem(slot);
             if (battery.isEmpty() || battery == tool) continue;
             int extracted = extract(player, slot, battery, needed, cost);
-            if (extracted > 0) return state.restore(extracted);
+            if (extracted > 0) {
+                recharged |= state.restore(extracted);
+                needed -= extracted;
+            }
         }
-        return false;
+        return recharged;
     }
 
     private static int extract(Player player, int slot, ItemStack battery, int needed, int cost) {
