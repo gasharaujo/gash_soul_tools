@@ -72,6 +72,7 @@ public final class LostLabsProbe {
                         check(component != null && component.assetId().orElseThrow().identifier().equals(id("soul")), "worn armor model");
                         player.setItemSlot(EquipmentSlot.HEAD, stack);
                         if (net.neoforged.fml.ModList.get().isLoaded("bettercombat")) verifyBetterCombat(tools, gear, motor, soul);
+                        if (net.neoforged.fml.ModList.get().isLoaded("heads")) verifyHeads(player, tools, gear, motor, soul);
                         if (net.neoforged.fml.ModList.get().isLoaded("sophisticatedbackpacks")) {
                             verifySophisticated(player, tools, gear, motor);
                             sophisticated = true;
@@ -85,7 +86,7 @@ public final class LostLabsProbe {
             if (error != null) throw new AssertionError(error);
             if (stage == 2 && verified && client.player.getItemBySlot(EquipmentSlot.HEAD)
                     .is(BuiltInRegistries.ITEM.getValue(id("assembled_equipment"))) && ++verifiedTicks >= 120) {
-                if (sophisticated) {
+                if (sophisticated && !checklistRequested) {
                     var main = client.player.getMainHandItem();
                     var tools = Class.forName("net.gasharaujo.soultech.SoulTools");
                     var state = tools.getMethod("state", ItemStack.class).invoke(null, main);
@@ -130,6 +131,28 @@ public final class LostLabsProbe {
             check((lookup.invoke(null, stack) != null) == (id.endsWith("claws") || id.endsWith("hammer")), "Better Combat attributes for " + id);
         }
         System.out.println("SOULTECH_BETTER_COMBAT_PASSED");
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void verifyHeads(net.minecraft.server.level.ServerPlayer player, Class<?> tools,
+                                    java.lang.reflect.Method gear, Class<?> motor, Object soul) throws Exception {
+        var make = tools.getMethod("make", gear.getReturnType(), motor);
+        var claw = (ItemStack) make.invoke(null, gear.invoke(null, "diamond_claws"), soul);
+        var state = tools.getMethod("state", ItemStack.class).invoke(null, claw);
+        ((java.util.List<String>) state.getClass().getField("upgrades").get(state)).add("beheading_soul");
+        tools.getMethod("save", ItemStack.class, state.getClass()).invoke(null, claw, state);
+        var level = (net.minecraft.server.level.ServerLevel) player.level();
+        var entity = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.parse("minecraft:sheep"))
+                .create(level, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+        if (!(entity instanceof net.minecraft.world.entity.animal.sheep.Sheep sheep)) throw new AssertionError("create sheep fixture");
+        sheep.setColor(net.minecraft.world.item.DyeColor.RED);
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, claw);
+        var drops = new java.util.ArrayList<net.minecraft.world.entity.item.ItemEntity>();
+        tools.getMethod("addMobLoot", net.minecraft.world.entity.LivingEntity.class, net.minecraft.world.entity.player.Player.class, java.util.Collection.class)
+                .invoke(null, sheep, player, drops);
+        check(drops.stream().anyMatch(drop -> BuiltInRegistries.ITEM.getKey(drop.getItem().getItem()).toString().equals("heads:red_sheep_head")), "Beheading uses the Heads variant");
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        System.out.println("SOULTECH_HEADS_PASSED");
     }
 
     @SuppressWarnings("unchecked")

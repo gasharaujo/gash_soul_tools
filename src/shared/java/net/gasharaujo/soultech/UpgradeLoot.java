@@ -178,20 +178,8 @@ public final class UpgradeLoot {
             double beheading = UpgradeEffects.weaponAmount(player, "beheading", .2);
             String type = BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType()).getPath();
             if (beheading > 0 && victim.getRandom().nextDouble() < beheading) {
-                String head = HEADS.get(type);
-                if (head != null && BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType()).getNamespace().equals("minecraft")) drops.add(LootPlatform.head(victim, head));
-                else {
-                    var entityId = BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType());
-                    String mob = entityId.getPath();
-                    BuiltInRegistries.ITEM.entrySet().stream().filter(entry -> {
-                        var id = BuiltInRegistries.ITEM.getKey(entry.getValue());
-                        return id.getPath().equals(mob + "_head") || id.getPath().equals(mob + "_skull")
-                                || id.getPath().equals("head/" + mob) || id.getPath().equals("skull/" + mob)
-                                || id.getPath().equals("head_" + mob) || id.getPath().equals("skull_" + mob)
-                                || id.getPath().equals("heads/" + mob) || id.getPath().equals("skulls/" + mob);
-                    }).sorted(java.util.Comparator.comparing(entry -> !BuiltInRegistries.ITEM.getKey(entry.getValue()).getNamespace().equals(entityId.getNamespace())))
-                            .findFirst().ifPresent(entry -> drops.add(new ItemStack(entry.getValue())));
-                }
+                ItemStack head = beheadingHead(victim);
+                if (!head.isEmpty() && drops.stream().noneMatch(drop -> drop.is(head.getItem()))) drops.add(head);
             }
             if (UpgradeEffects.weaponSoul(player, "beheading") && SPECIAL.containsKey(type)) drops.add(new ItemStack(Platform.vanillaItem(SPECIAL.get(type))));
             toolLoot(level, player, tool, drops, false);
@@ -199,6 +187,29 @@ public final class UpgradeLoot {
         AddonRegistry.dispatch(player, tool, (effect, context) -> effect.loot(context, drops));
         filters(player, tool, drops, false);
         updateEntities(level, victim.getX(), victim.getY(), victim.getZ(), entities, drops);
+    }
+
+    static ItemStack beheadingHead(LivingEntity victim) {
+        var entityId = BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType());
+        String mob = entityId.getPath();
+        String vanilla = HEADS.get(mob);
+        if (vanilla != null && entityId.getNamespace().equals("minecraft")) return LootPlatform.head(victim, vanilla);
+        // Heads has variant-specific skulls (sheep color, cats, axolotls, and others).
+        try {
+            Class<?> types = Class.forName("com.mrbysco.heads.registry.HeadTypes");
+            Object match = types.getMethod("getMatchingHead", LivingEntity.class).invoke(null, victim);
+            if (match != null && types.getMethod("getHeadItem").invoke(match) instanceof net.minecraft.world.item.Item item) {
+                return new ItemStack(item);
+            }
+        } catch (ReflectiveOperationException | LinkageError ignored) { }
+        return BuiltInRegistries.ITEM.entrySet().stream().filter(entry -> {
+            var id = BuiltInRegistries.ITEM.getKey(entry.getValue());
+            return id.getPath().equals(mob + "_head") || id.getPath().equals(mob + "_skull")
+                    || id.getPath().equals("head/" + mob) || id.getPath().equals("skull/" + mob)
+                    || id.getPath().equals("head_" + mob) || id.getPath().equals("skull_" + mob)
+                    || id.getPath().equals("heads/" + mob) || id.getPath().equals("skulls/" + mob);
+        }).sorted(java.util.Comparator.comparing(entry -> !BuiltInRegistries.ITEM.getKey(entry.getValue()).getNamespace().equals(entityId.getNamespace())))
+                .findFirst().map(entry -> new ItemStack(entry.getValue())).orElse(ItemStack.EMPTY);
     }
 
     static void updateEntities(ServerLevel level, double x, double y, double z, Collection<ItemEntity> entities, List<ItemStack> drops) {
