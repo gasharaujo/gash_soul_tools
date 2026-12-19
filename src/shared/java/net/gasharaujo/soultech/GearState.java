@@ -195,6 +195,8 @@ public final class GearState {
         return true;
     }
 
+    public boolean hasFuelRoom() { return rechargeAmount() > 0 && (long) capacity() * 2 - charge - pending >= 2; }
+
     public boolean recharge(long tick) {
         int capacity = capacity() * 2;
         int added = Math.min(rechargeAmount() * 2, (capacity - charge - pending) / 2 * 2);

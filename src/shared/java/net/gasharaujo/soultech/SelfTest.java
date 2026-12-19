@@ -72,6 +72,8 @@ final class SelfTest {
             check(SoulTools.balance(player) == 4 && SoulTools.state(drill).upgrades.isEmpty(), "upgrade removed without moving balance");
             verifyModifications(player, pos, drill);
             verifyLavaFuel(player, level);
+            verifyBulkCoal(player, level);
+            verifyBookWeapons(player);
             verifyWornRecharge(player, TestPlayer.helper(level));
             verifyVisualMotion();
             check(WorkstationInfo.lines(Platform.block("diamond_soul_workbench")).size() == 3
@@ -168,6 +170,55 @@ final class SelfTest {
         System.out.println("SOULTECH_1_0_1_PASSED");
     }
 
+    private static void verifyBookWeapons(ServerPlayer player) {
+        ItemStack weapon = SoulTools.make(Catalog.gear("diamond_claws"), Catalog.Motor.DIAMOND);
+        var state = SoulTools.state(weapon);
+        check(!SoulTools.bookWeapon(weapon), "empty weapon cannot operate essence book");
+        state.charge = 4;
+        state.upgrades.add("speed_diamond");
+        SoulTools.save(weapon, state);
+        var previous = player.getMainHandItem();
+        player.setItemInHand(InteractionHand.MAIN_HAND, weapon);
+        check(SoulTools.bookWeapon(weapon) && SoulTools.bookCooldown(player, 10) == 2, "powered weapon and speed upgrade in essence book");
+        SoulTools.weaponHit(player);
+        SoulTools.weaponHit(player);
+        check(!SoulTools.bookWeapon(weapon), "book stops when weapon runs out of uses");
+        player.setItemInHand(InteractionHand.MAIN_HAND, previous);
+        check(!SoulTools.bookWeapon(SoulTools.make(Catalog.gear("diamond_drill"), Catalog.Motor.SOUL)), "drills are not book weapons");
+        System.out.println("SOULTECH_1_1_0_PASSED");
+    }
+
+    private static void verifyBulkCoal(ServerPlayer player, ServerLevel level) {
+        String previous = AddonRegistry.snapshot();
+        var main = player.getMainHandItem();
+        var off = player.getOffhandItem();
+        var stored = player.getInventory().getItem(35);
+        boolean creative = player.getAbilities().instabuild;
+        boolean crouched = player.isShiftKeyDown();
+        try {
+            AddonRegistry.receive("{\"test:bulk_motor\":{\"kind\":\"motor_tier\",\"base\":\"iron_motor\",\"capacity\":1024,\"recharge\":128}}");
+            var drill = SoulTools.make(Catalog.gear("iron_drill"), Catalog.Motor.IRON);
+            var state = SoulTools.state(drill);
+            state.motorVariant = "test:bulk_motor";
+            SoulTools.save(drill, state);
+            player.setItemInHand(InteractionHand.MAIN_HAND, drill);
+            player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.COAL, 2));
+            player.getInventory().setItem(35, new ItemStack(Items.CHARCOAL, 2));
+            player.getAbilities().instabuild = false;
+            player.setShiftKeyDown(true);
+            SoulTools.recharge(player, level, InteractionHand.MAIN_HAND);
+            check(SoulTools.state(drill).pending == 1024 && player.getOffhandItem().isEmpty()
+                    && player.getInventory().getItem(35).isEmpty(), "bulk coal consumes all available fuel and queues uses");
+        } finally {
+            player.setItemInHand(InteractionHand.MAIN_HAND, main);
+            player.setItemInHand(InteractionHand.OFF_HAND, off);
+            player.getInventory().setItem(35, stored);
+            player.getAbilities().instabuild = creative;
+            player.setShiftKeyDown(crouched);
+            AddonRegistry.receive(previous);
+        }
+    }
+
     private static void verifyLavaFuel(ServerPlayer player, ServerLevel level) {
         ItemStack main = player.getMainHandItem();
         ItemStack off = player.getOffhandItem();
@@ -184,10 +235,8 @@ final class SelfTest {
                 player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.LAVA_BUCKET));
                 inventory.setItem(35, new ItemStack(Items.LAVA_BUCKET));
                 SoulTools.recharge(player, level, InteractionHand.MAIN_HAND);
-                check(SoulTools.state(drill).pending == 1024 && player.getOffhandItem().is(Items.BUCKET)
-                        && inventory.getItem(35).is(Items.LAVA_BUCKET), "lava offhand priority " + motor);
-                SoulTools.recharge(player, level, InteractionHand.MAIN_HAND);
-                check(SoulTools.state(drill).pending == 2048 && inventory.getItem(35).is(Items.BUCKET), "lava in inventory " + motor);
+                check(SoulTools.state(drill).pending == 2048 && player.getOffhandItem().is(Items.BUCKET)
+                        && inventory.getItem(35).is(Items.BUCKET), "bulk lava from both hands and inventory " + motor);
                 inventory.setItem(35, new ItemStack(Items.WATER_BUCKET));
                 SoulTools.recharge(player, level, InteractionHand.MAIN_HAND);
                 check(SoulTools.state(drill).pending == 2048 && inventory.getItem(35).is(Items.WATER_BUCKET), "water cannot fuel " + motor);
@@ -195,7 +244,7 @@ final class SelfTest {
                 inventory.setItem(35, new ItemStack(Items.LAVA_BUCKET));
                 player.getAbilities().instabuild = true;
                 SoulTools.recharge(player, level, InteractionHand.MAIN_HAND);
-                check(SoulTools.state(drill).pending == 3072 && inventory.getItem(35).is(Items.LAVA_BUCKET), "creative keeps lava " + motor);
+                check(SoulTools.state(drill).pending == motor.capacity * 2 && inventory.getItem(35).is(Items.LAVA_BUCKET), "creative fills motor and keeps lava " + motor);
                 player.getAbilities().instabuild = false;
                 GearState full = SoulTools.state(drill);
                 full.charge = motor.capacity * 2;
@@ -208,7 +257,8 @@ final class SelfTest {
             player.setItemInHand(InteractionHand.OFF_HAND, drill);
             player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.LAVA_BUCKET));
             SoulTools.recharge(player, level, InteractionHand.OFF_HAND);
-            check(SoulTools.state(drill).pending == 1024 && player.getMainHandItem().is(Items.BUCKET), "lava motor in offhand");
+            check(SoulTools.state(drill).pending == 2048 && player.getMainHandItem().is(Items.BUCKET)
+                    && inventory.getItem(35).is(Items.BUCKET), "bulk lava motor in offhand");
         } finally {
             player.getAbilities().instabuild = creative;
             player.setShiftKeyDown(crouched);

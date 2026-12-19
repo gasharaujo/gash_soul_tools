@@ -116,17 +116,20 @@ final class UpgradePlatform {
 
     static boolean damage(Player player, LivingEntity target, float amount, String type) {
         if (!(player.level() instanceof ServerLevel level) || amount <= 0) return false;
-        DamageSource source;
-        if (type.isEmpty()) source = level.damageSources().playerAttack(player);
-        else {
-            var key = ResourceKey.create(Registries.DAMAGE_TYPE, @PARSE_TYPE@);
-            @GET_DAMAGE@
-        }
+        DamageSource source = damageSource(level, player, type);
         if (type.equals("player_explosion")) {
             level.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION, target.getX(), target.getY(), target.getZ(), 1, 0, 0, 0, 0);
             level.playSound(null, target.blockPosition(), @EXPLOSION_SOUND@, net.minecraft.sounds.SoundSource.PLAYERS, 1, 1);
         }
         return @DAMAGE_TARGET@;
+    }
+
+    static DamageSource damageSource(ServerLevel level, Player player, String type) {
+        if (type.isEmpty()) return level.damageSources().playerAttack(player);
+        var key = ResourceKey.create(Registries.DAMAGE_TYPE, @PARSE_TYPE@);
+        DamageSource source;
+        @GET_DAMAGE@
+        return source;
     }
 
     static void radiation(Player player, List<ItemStack> armor) {

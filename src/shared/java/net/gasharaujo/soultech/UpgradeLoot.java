@@ -63,6 +63,8 @@ public final class UpgradeLoot {
         return Math.min(255, level);
     }
 
+    static void resetLooting(Player player) { LOOTING.remove(player); }
+
     public static int looting(Player player) {
         ItemStack tool = player.getMainHandItem();
         GearState state = SoulTools.state(tool);
