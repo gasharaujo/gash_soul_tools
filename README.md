@@ -38,7 +38,7 @@ Pacotes de dados podem adicionar novos upgrades, tiers de upgrades, carcaças, m
 ## Novidades da versão 1.2.0
 
 - Dropless Protection para a broca, com velocidade de pedra e proteção contra quebra de blocos sem drops.
-- Configurações de limites por upgrade e peça, vida máxima e esquiva.
+- Configurações de limites por upgrade e peça, vida máxima e esquiva (75% por padrão). Max Health acrescenta 2 pontos de vida por nível, e Health Multiplier acrescenta 5% por nível.
 - HUD de vida acima de 40 pontos com modos vanilla, numérico (padrão) e percentual.
 - Upgrades Soul compatíveis com motores e carcaças Soul. Ferramentas e armas com câmara Soul ejetam upgrades Soul existentes.
 - Instalação do motor Soul na bancada de diamante e Fortuna em cristais do GeOre.

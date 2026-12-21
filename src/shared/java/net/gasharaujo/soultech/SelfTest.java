@@ -466,7 +466,8 @@ final class SelfTest {
         check(UpgradeEffects.protects(player, level.damageSources().inFire()), "lava immunity prevents fire damage");
         UpgradePlatform.effect(player, "poison", 200, 0);
         check(player.getActiveEffects().stream().noneMatch(UpgradePlatform::harmful), "Soul Debuff Remover prevents negative effect application");
-        check(UpgradeEffects.heal(player, 2) == 4 && player.getMaxHealth() >= 32, "Soul regeneration and max health bonuses");
+        check(UpgradeEffects.heal(player, 2) == 4, "Soul regeneration doubles healing");
+        check(Math.abs(player.getMaxHealth() - 27.3) < .01, "Max Health adds two points per level and Health Multiplier adds 5% per level");
         var chest = new ArrayList<>(List.of(new ItemStack(Items.DIAMOND, 3)));
         UpgradeLoot.chest(player, chest);
         check(chest.stream().mapToInt(ItemStack::getCount).sum() == 6, "Soul luck doubles chest loot");
