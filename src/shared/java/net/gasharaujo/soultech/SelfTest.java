@@ -37,7 +37,7 @@ final class SelfTest {
 
             for (String recipe : List.of("rope", "iron_drill_frame", "iron_claws_frame", "iron_motor", "golden_motor",
                     "stone_chamber", "energy_iron", "memory_accessor", "diamond_soul_workbench", "soul_extractor", "multiply_iron",
-                    "damage_type_gravitational", "breathing_iron", "speed_diamond", "luck_netherite", "lava_immunity_tanks", "boon_of_stone_iron")) {
+                    "damage_type_gravitational", "breathing_iron", "speed_diamond", "luck_netherite", "lava_immunity_tanks", "boon_of_stone_iron", "dropless_protection")) {
                 check(TestPlayer.recipeExists(server, recipe), "loaded recipe " + recipe);
             }
             var level = server.overworld();
@@ -96,6 +96,7 @@ final class SelfTest {
             verifyDatapack(server, player);
             verifyCombatUpgrades(player, level, pos);
             verifyDrillAndLoot(player, level, pos);
+            verifyVersion120(player, level, pos);
             verifyOptionalArmorIntegrations(player);
 
             for (Catalog.Motor motor : Catalog.Motor.values()) {
@@ -364,6 +365,7 @@ final class SelfTest {
         convert(player, pos, "netherite_motor", 16, true);
         check(SoulTools.balance(player) == 0, "tool motor costs one soul at conversion");
         ItemStack replacement = takeReservedPart(player, "soul_motor", 4);
+        level.setBlockAndUpdate(pos, Platform.block("diamond_soul_workbench").defaultBlockState());
         click(player, pos, drill, replacement);
         check(replacement.isEmpty() && SoulTools.state(drill).convertedMotorCost == 4 && SoulTools.balance(player) == 0,
                 "tool motor installation works with an empty balance");
@@ -680,6 +682,100 @@ final class SelfTest {
         UpgradeEffects.setToggle(player, "silk_touch", true);
     }
 
+    private static void verifyVersion120(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        var tool = SoulTools.make(Catalog.gear("diamond_drill"), Catalog.Motor.SOUL);
+        var state = SoulTools.state(tool);
+        state.chamber = 4;
+        SoulTools.save(tool, state);
+        var upgrade = stack("speed_soul");
+        check(SoulTools.canInstallUpgrade(player, state, upgrade), "Soul motor accepts Soul upgrades");
+        var armor = SoulTools.make(Catalog.gear("soul_helmet"), Catalog.Motor.SOUL);
+        var armorState = SoulTools.state(armor);
+        armorState.chamber = 5;
+        check(SoulTools.canInstallUpgrade(player, armorState, upgrade), "Soul armor accepts Soul upgrades with Soul chamber");
+        check(SoulTools.installUpgrade(player, tool, state, upgrade), "install Soul speed");
+        state = SoulTools.state(tool);
+        state.chamber = 5;
+        state.upgrades.add("dropless_protection");
+        SoulTools.save(tool, state);
+        check(!SoulTools.canInstallUpgrade(player, state, stack("fortune_soul")), "Soul chamber rejects Soul upgrades on tools");
+        player.setItemInHand(InteractionHand.MAIN_HAND, tool);
+        SoulTools.tick(player);
+        state = SoulTools.state(tool);
+        check(state.upgrades.equals(List.of("dropless_protection")), "legacy Soul upgrade ejected without removing regular upgrades");
+        takeFromInventory(player, item -> item.is(Platform.item("speed_soul")));
+
+        // Use the full conversion path to verify paid upgrades keep their reservation when ejected.
+        level.setBlockAndUpdate(pos, Platform.block("netherite_soul_workbench").defaultBlockState());
+        int balance = SoulTools.balance(player);
+        convert(player, pos, "fortune_netherite", 4, false);
+        ItemStack paid = takeReservedPart(player, "fortune_soul", 1);
+        state.chamber = 4;
+        SoulTools.save(tool, state);
+        click(player, pos, tool, paid);
+        check(paid.isEmpty(), "paid Soul upgrade accepted by a regular chamber with a Soul motor");
+        click(player, pos, tool, stack("soul_chamber"));
+        ItemStack returned = takeReservedPart(player, "fortune_soul", 1);
+        check(SoulTools.reservedStars(returned) == 4 && SoulTools.balance(player) == balance - 1
+                && SoulTools.state(tool).upgrades.equals(List.of("dropless_protection")),
+                "Soul chamber ejects the paid upgrade and preserves its stars and credits");
+        level.setBlockAndUpdate(pos, Platform.block("soul_extractor").defaultBlockState());
+        click(player, pos, returned, ItemStack.EMPTY);
+        check(SoulTools.balance(player) == balance, "ejected upgrade remains refundable");
+        state = SoulTools.state(tool);
+        player.setItemInHand(InteractionHand.MAIN_HAND, tool);
+
+        BlockPos glass = pos.offset(0, 2, 0);
+        level.setBlockAndUpdate(glass, Blocks.GLASS.defaultBlockState());
+        check(UpgradeLoot.preventDroplessBreak(player, glass), "dropless protection rejects glass without Silk Touch");
+        state.upgrades.add("silk_touch_iron");
+        SoulTools.save(tool, state);
+        UpgradeEffects.setToggle(player, "silk_touch", true);
+        check(!UpgradeLoot.preventDroplessBreak(player, glass), "dropless protection allows a Silk Touch drop");
+        level.setBlockAndUpdate(glass, Blocks.STONE.defaultBlockState());
+        check(SoulTools.capBreakSpeed(player, Blocks.STONE.defaultBlockState(), glass, 1000000) < 1000000,
+                "dropless protection includes Stone Speed");
+        UpgradeEffects.setToggle(player, "silk_touch", false);
+        check(!UpgradeLoot.preventDroplessBreak(player, glass), "dropless protection allows stone");
+        level.setBlockAndUpdate(glass, Blocks.AMETHYST_CLUSTER.defaultBlockState());
+        state.upgrades.add("fortune_diamond");
+        SoulTools.save(tool, state);
+        boolean bonus = false;
+        for (int i = 0; i < 20; i++) {
+            var drops = UpgradeLoot.block(level, glass, level.getBlockState(glass), null, player, tool, new ArrayList<>());
+            bonus |= drops.stream().mapToInt(ItemStack::getCount).sum() > 4;
+        }
+        check(bonus, "Fortune uses full crystal cluster harvest");
+        verifyConfiguredLimits(player, armor, armorState, state);
+        player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+        level.setBlockAndUpdate(glass, Blocks.AIR.defaultBlockState());
+        UpgradeEffects.setToggle(player, "silk_touch", true);
+        System.out.println("SOULTECH_1_2_0_PASSED");
+    }
+
+    private static void verifyConfiguredLimits(ServerPlayer player, ItemStack armor, GearState armorState, GearState toolState) {
+        // The test profile may supply custom limits; exercise the live configuration values.
+        int count = 0;
+        while (count < 12 && !Platform.upgradeLimitReached(toolState, UpgradeCatalog.get("fortune_diamond"))) {
+            toolState.upgrades.add("fortune_diamond");
+            count++;
+        }
+        if (Platform.upgradeLimitReached(toolState, UpgradeCatalog.get("fortune_diamond")))
+            check(!SoulTools.canInstallUpgrade(player, toolState, stack("fortune_diamond")), "configured upgrade count blocks installation");
+        armorState.upgrades.addAll(java.util.Collections.nCopies(100, "health_flat_netherite"));
+        armorState.upgrades.add("health_multiply_soul");
+        armorState.upgrades.add("evasion_soul");
+        SoulTools.save(armor, armorState);
+        player.setItemSlot(EquipmentSlot.HEAD, armor);
+        UpgradeEffects.tick(player);
+        check(player.getMaxHealth() <= Math.max(20, Platform.maxUpgradeHealth()) + .01, "configured maximum upgrade health");
+        if (Platform.maxEvasion() == 0)
+            check(!UpgradeEffects.protects(player, player.level().damageSources().inFire()), "zero configured evasion disables Soul Evasion");
+        System.out.println("SOULTECH_LIMITS_PASSED: health=" + Platform.maxUpgradeHealth() + ", evasion=" + Platform.maxEvasion());
+        player.setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+        UpgradeEffects.tick(player);
+    }
+
     private static void verifyOptionalArmorIntegrations(ServerPlayer player) throws Exception {
         ItemStack armor = SoulTools.make(Catalog.gear("diamond_chestplate"), Catalog.Motor.DIAMOND);
         GearState state = SoulTools.state(armor);
@@ -771,8 +867,8 @@ final class SelfTest {
         player.setItemInHand(InteractionHand.MAIN_HAND, drill);
         player.setItemInHand(InteractionHand.OFF_HAND, stack("soul_drill_frame"));
         SoulTools.blockUse(player, player.level(), bench, InteractionHand.MAIN_HAND);
-        check(SoulTools.gear(drill).id().equals("iron_drill") && !player.getOffhandItem().isEmpty(),
-                "reject Soul frame while Soul upgrade installed");
+        check(SoulTools.gear(drill).id().equals("soul_drill") && player.getOffhandItem().isEmpty(),
+                "Soul frame accepts Soul upgrades with a regular chamber");
         check(equipment.overrideOtherStackedOnMe(drill, ItemStack.EMPTY, gearSlot, ClickAction.SECONDARY, player, cursor)
                 && container.getItem(1).is(Platform.item("speed_soul")) && SoulTools.balance(player) == 4,
                 "empty cursor removes upgrade without changing balance");
@@ -784,8 +880,7 @@ final class SelfTest {
                 && container.getItem(1).getCount() == 1 && SoulTools.state(drill).upgrades.equals(List.of("speed_iron")),
                 "equipment on cursor takes one upgrade");
 
-        check(SoulTools.blockUse(player, player.level(), bench, InteractionHand.MAIN_HAND)
-                && SoulTools.gear(drill).id().equals("soul_drill") && SoulTools.balance(player) == 4
+        check(SoulTools.gear(drill).id().equals("soul_drill") && SoulTools.balance(player) == 4
                 && SoulTools.state(drill).charge == 2 && SoulTools.state(drill).chamber == 1
                 && SoulTools.state(drill).upgrades.equals(List.of("speed_iron")),
                 "swap frame keeps charge, chamber and upgrades");

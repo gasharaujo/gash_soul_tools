@@ -99,9 +99,17 @@ final class UpgradeEffects {
         double health = amount(armor, "health_multiply", .2);
         double speed = amount(armor, "speed", .2);
         double reach = amount(armor, "reach", 1);
-        UpgradePlatform.attribute(player, "health", flat, false);
-        UpgradePlatform.absorptionAttribute(player, soul(armor, "health_flat") ? flat : 0);
-        UpgradePlatform.attribute(player, "health_multiplier", soul(armor, "health_multiply") ? soulValue(armor, "health_multiply", 3) : health, true);
+        double baseHealth = UpgradePlatform.baseHealth(player);
+        double cappedHealth = Math.max(baseHealth, Platform.maxUpgradeHealth());
+        flat = Math.min(flat, cappedHealth - baseHealth);
+        double multiplier = soul(armor, "health_multiply") ? soulValue(armor, "health_multiply", 3) : health;
+        multiplier = Math.min(multiplier, Math.max(0, cappedHealth / Math.max(1, baseHealth + flat) - 1));
+        if (!Platform.client(player.level())) {
+            UpgradePlatform.attribute(player, "health", flat, false);
+            UpgradePlatform.absorptionAttribute(player, soul(armor, "health_flat") ? flat : 0);
+            UpgradePlatform.attribute(player, "health_multiplier", multiplier, true);
+            if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
+        }
         UpgradePlatform.attribute(player, "step", amount(armor, "step_assist", 1), false);
         UpgradePlatform.attribute(player, "speed", speed * (soul(armor, "speed") ? soulValue(armor, "speed", 3) : 1), true);
         UpgradePlatform.attribute(player, "strength", soul(armor, "strength") ? soulValue(armor, "strength", .5) : amount(armor, "strength", .05), true);
@@ -302,7 +310,7 @@ final class UpgradeEffects {
         if (soul(armor, "breathing") && UpgradePlatform.suffocation(source)) return true;
         if (level(armor, "breathing") > 0 && UpgradePlatform.spaceSuffocation(source)) return true;
         if (level(armor, "radiation_shielding") > 0 && UpgradePlatform.radiationDamage(source)) return true;
-        double chance = Math.min(1, amount(armor, "evasion", .06));
+        double chance = Math.min(Platform.maxEvasion(), amount(armor, "evasion", .06));
         return chance > 0 && entity.getRandom().nextDouble() < chance;
     }
 

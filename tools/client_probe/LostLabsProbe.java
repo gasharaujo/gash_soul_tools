@@ -27,6 +27,9 @@ public final class LostLabsProbe {
     private boolean checklistRequested;
     private boolean checklistVerified;
     private boolean sophisticated;
+    private int hudTicks;
+    private int hudModes;
+    private boolean hudVerified;
 
     public LostLabsProbe() {
         NeoForge.EVENT_BUS.addListener(this::tick);
@@ -70,7 +73,14 @@ public final class LostLabsProbe {
                         check(stack.isEnchantable(), "equipment enchantable");
                         var component = stack.get(DataComponents.EQUIPPABLE);
                         check(component != null && component.assetId().orElseThrow().identifier().equals(id("soul")), "worn armor model");
+                        var state = tools.getMethod("state", ItemStack.class).invoke(null, stack);
+                        state.getClass().getField("chamber").setInt(state, 5);
+                        @SuppressWarnings("unchecked")
+                        var upgrades = (java.util.List<String>) state.getClass().getField("upgrades").get(state);
+                        upgrades.addAll(java.util.List.of("health_flat_netherite", "health_flat_netherite", "health_flat_netherite"));
+                        tools.getMethod("save", ItemStack.class, state.getClass()).invoke(null, stack, state);
                         player.setItemSlot(EquipmentSlot.HEAD, stack);
+                        if (net.neoforged.fml.ModList.get().isLoaded("geore")) verifyGeore(player, tools, gear, motor, soul);
                         if (net.neoforged.fml.ModList.get().isLoaded("bettercombat")) verifyBetterCombat(tools, gear, motor, soul);
                         if (net.neoforged.fml.ModList.get().isLoaded("heads")) verifyHeads(player, tools, gear, motor, soul);
                         if (net.neoforged.fml.ModList.get().isLoaded("bibliomania")) verifyBibliomania(player, tools, gear, motor);
@@ -85,7 +95,11 @@ public final class LostLabsProbe {
                 });
             }
             if (error != null) throw new AssertionError(error);
-            if (stage == 2 && verified && client.player.getItemBySlot(EquipmentSlot.HEAD)
+            if (stage == 2 && verified && client.player.getMaxHealth() > 40 && !hudVerified) {
+                verifyHealthHud(client);
+                return;
+            }
+            if (stage == 2 && verified && hudVerified && client.player.getItemBySlot(EquipmentSlot.HEAD)
                     .is(BuiltInRegistries.ITEM.getValue(id("assembled_equipment"))) && ++verifiedTicks >= 120) {
                 if (sophisticated && !checklistRequested) {
                     var main = client.player.getMainHandItem();
@@ -122,6 +136,59 @@ public final class LostLabsProbe {
             failure.printStackTrace();
             client.stop();
         }
+    }
+
+    private void verifyHealthHud(Minecraft client) throws Exception {
+        if (client.gui.screen() != null) return;
+        var platform = Class.forName("net.gasharaujo.soultech.Platform");
+        var getMode = platform.getDeclaredMethod("healthHud");
+        var cycle = platform.getDeclaredMethod("cycleHealthHud");
+        getMode.setAccessible(true);
+        cycle.setAccessible(true);
+        if (++hudTicks < 160 || hudTicks % 30 != 10) return;
+        String mode = getMode.invoke(null).toString();
+        check(mode.equals(java.util.List.of("NUMERIC", "PERCENTAGE", "VANILLA").get(hudModes)), "HUD mode " + mode);
+        net.minecraft.client.Screenshot.grab(client.gameDirectory, "health-hud-" + mode.toLowerCase(java.util.Locale.ROOT) + ".png",
+                client.gameRenderer.mainRenderTarget(), 1, message -> System.out.println("SOULTECH_HUD_SCREENSHOT " + message.getString()));
+        cycle.invoke(null);
+        if (++hudModes == 3) {
+            hudVerified = true;
+            check(getMode.invoke(null).toString().equals("NUMERIC"), "HUD cycle restores numeric");
+            System.out.println("SOULTECH_HEALTH_HUD_PASSED");
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void verifyGeore(net.minecraft.server.level.ServerPlayer player, Class<?> tools,
+                                    java.lang.reflect.Method gear, Class<?> motor, Object soul) throws Exception {
+        var tool = (ItemStack) tools.getMethod("make", gear.getReturnType(), motor).invoke(null, gear.invoke(null, "diamond_drill"), soul);
+        var state = tools.getMethod("state", ItemStack.class).invoke(null, tool);
+        state.getClass().getField("chamber").setInt(state, 4);
+        var upgrades = (java.util.List<String>) state.getClass().getField("upgrades").get(state);
+        upgrades.addAll(java.util.List.of("fortune_diamond", "fortune_diamond", "fortune_diamond", "dropless_protection"));
+        tools.getMethod("save", ItemStack.class, state.getClass()).invoke(null, tool, state);
+        var level = (net.minecraft.server.level.ServerLevel) player.level();
+        var pos = player.blockPosition().offset(3, 0, 0);
+        var cluster = BuiltInRegistries.BLOCK.getValue(Identifier.parse("geore:diamond_cluster"));
+        var shard = BuiltInRegistries.ITEM.getValue(Identifier.parse("geore:diamond_shard"));
+        var previous = player.getMainHandItem();
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, tool);
+        level.setBlockAndUpdate(pos.below(), net.minecraft.world.level.block.Blocks.STONE.defaultBlockState());
+        boolean fortune = false;
+        for (int i = 0; i < 12; i++) {
+            level.setBlockAndUpdate(pos, cluster.defaultBlockState());
+            check(player.gameMode.destroyBlock(pos), "break GeOre cluster with Dropless Protection");
+            var drops = level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                    new net.minecraft.world.phys.AABB(pos).inflate(2));
+            int count = drops.stream().map(net.minecraft.world.entity.item.ItemEntity::getItem)
+                    .filter(item -> item.is(shard)).mapToInt(ItemStack::getCount).sum();
+            check(count >= 4, "full GeOre cluster harvest: " + count);
+            fortune |= count > 4;
+            for (var drop : drops) if (drop.getItem().is(shard)) drop.discard();
+        }
+        check(fortune, "Fortune increases GeOre shards");
+        player.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, previous);
+        System.out.println("SOULTECH_GEORE_FORTUNE_PASSED");
     }
 
     private static void verifyBetterCombat(Class<?> tools, java.lang.reflect.Method gear, Class<?> motor, Object soul) throws Exception {

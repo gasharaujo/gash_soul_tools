@@ -1,6 +1,6 @@
 # Gash's Soul Tools
 
-Mod de ferramentas, armas e armaduras modulares criado por **Gasharaujo**. A versão 1.1.0 suporta Forge 1.20.1 e NeoForge 1.21.1, 26.1.2 e 26.3.
+Mod de ferramentas, armas e armaduras modulares criado por **Gasharaujo**. A versão 1.2.0 suporta Forge 1.20.1 e NeoForge 1.21.1, 26.1.2 e 26.3.
 
 ## Como usar
 
@@ -34,6 +34,14 @@ A bancada troca carcaça, motor ou câmara e devolve a peça anterior. Para mexe
 ## Addons
 
 Pacotes de dados podem adicionar novos upgrades, tiers de upgrades, carcaças, motores e câmaras. Mods Java podem adicionar efeitos personalizados pela API `AddonRegistry`. Consulte [ADDONS.md](ADDONS.md) para os formatos de dados e receitas.
+
+## Novidades da versão 1.2.0
+
+- Dropless Protection para a broca, com velocidade de pedra e proteção contra quebra de blocos sem drops.
+- Configurações de limites por upgrade e peça, vida máxima e esquiva.
+- HUD de vida acima de 40 pontos com modos vanilla, numérico (padrão) e percentual.
+- Upgrades Soul compatíveis com motores e carcaças Soul. Ferramentas e armas com câmara Soul ejetam upgrades Soul existentes.
+- Instalação do motor Soul na bancada de diamante e Fortuna em cristais do GeOre.
 
 ## Novidades da versão 1.1.0
 

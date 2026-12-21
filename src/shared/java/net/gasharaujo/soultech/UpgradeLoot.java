@@ -21,6 +21,10 @@ import net.minecraft.world.level.block.state.BlockState;
 
 public final class UpgradeLoot {
     private static final ThreadLocal<Boolean> RECOMPUTING = ThreadLocal.withInitial(() -> false);
+    private static final Map<Player, Map<BlockPos, ProtectedDrop>> PROTECTED = new WeakHashMap<>();
+    private record ProtectedDrop(ServerLevel level, BlockPos pos, BlockState block, long time,
+                                 ItemStack tool, List<ItemStack> drops, boolean fortuneApplied) {}
+
     private static final Map<Player, LootingCharge> LOOTING = new WeakHashMap<>();
     private record LootingCharge(long time, int bonus) {}
 
@@ -85,6 +89,41 @@ public final class UpgradeLoot {
         return combined;
     }
 
+    static boolean preventDroplessBreak(Player player, BlockPos pos) {
+        var previews = PROTECTED.computeIfAbsent(player, ignored -> new HashMap<>());
+        previews.entrySet().removeIf(entry -> entry.getValue().time != player.level().getGameTime());
+        previews.remove(pos);
+        ItemStack tool = player.getMainHandItem();
+        GearState state = SoulTools.state(tool);
+        if (player.isCreative() || state.gear == null || !state.gear.drill() || !state.has("dropless_protection")
+                || !(player.level() instanceof ServerLevel level)) return false;
+        BlockState block = level.getBlockState(pos);
+        if (!block.canHarvestBlock(level, pos, player)) return true;
+        BlockEntity blockEntity = level.getBlockEntity(pos);
+        boolean silk = state.has("silk_touch") && UpgradeEffects.enabled(player, "silk_touch", true);
+        List<ItemStack> drops = rollDrops(level, pos, block, blockEntity, player, tool, false, 0);
+        boolean smelterOnly = state.has("smelter") && !state.soul("smelter")
+                && drops.stream().anyMatch(drop -> !LootPlatform.smelt(level, drop).isEmpty());
+        boolean fortuneApplied = !silk && !smelterOnly;
+        int fortune = fortuneApplied ? fortuneLevel(state) : 0;
+        if (silk && state.soul("silk_touch") && block.getBlock().asItem() != Items.AIR)
+            drops = new ArrayList<>(List.of(new ItemStack(block.getBlock())));
+        else if (silk || fortune > 0)
+            drops = rollDrops(level, pos, block, blockEntity, player, tool, silk, fortune);
+        if (drops.stream().allMatch(ItemStack::isEmpty)) return true;
+        previews.put(pos.immutable(), new ProtectedDrop(level, pos.immutable(), block, level.getGameTime(), tool, drops, fortuneApplied));
+        return false;
+    }
+
+    private static List<ItemStack> rollDrops(ServerLevel level, BlockPos pos, BlockState block, BlockEntity blockEntity,
+                                             Player player, ItemStack tool, boolean silk, int fortune) {
+        RECOMPUTING.set(true);
+        try {
+            var enchanted = LootPlatform.enchantedTool(level, tool, block, silk, fortune);
+            return new ArrayList<>(net.minecraft.world.level.block.Block.getDrops(block, level, pos, blockEntity, player, enchanted));
+        } finally { RECOMPUTING.remove(); }
+    }
+
     static List<ItemStack> block(ServerLevel level, BlockPos pos, BlockState block, BlockEntity blockEntity,
                                  Player player, ItemStack tool, List<ItemStack> original) {
         return block(level, pos, block, blockEntity, player, tool, tool, original);
@@ -101,15 +140,17 @@ public final class UpgradeLoot {
             boolean soulSilk = silk && state.soul("silk_touch");
             boolean smelterOnly = state.has("smelter") && !state.soul("smelter")
                     && original.stream().anyMatch(drop -> !LootPlatform.smelt(level, drop).isEmpty());
-            int fortune = silk || smelterOnly ? 0 : fortune(tool, state);
-            if (soulSilk && block.getDestroySpeed(level, pos) >= 0 && block.getBlock().asItem() != Items.AIR) {
+            var previews = PROTECTED.get(player);
+            ProtectedDrop protectedDrop = previews == null ? null : previews.remove(pos);
+            boolean preview = protectedDrop != null && protectedDrop.level == level && protectedDrop.pos.equals(pos)
+                    && protectedDrop.block.equals(block) && protectedDrop.time == level.getGameTime() && protectedDrop.tool == tool;
+            int fortune = (preview ? protectedDrop.fortuneApplied : !silk && !smelterOnly) ? fortune(tool, state) : 0;
+            if (preview) {
+                original = protectedDrop.drops;
+            } else if (soulSilk && block.getDestroySpeed(level, pos) >= 0 && block.getBlock().asItem() != Items.AIR) {
                 original = new ArrayList<>(List.of(new ItemStack(block.getBlock())));
-            } else if (silk || fortune > 0) {
-                RECOMPUTING.set(true);
-                try {
-                    ItemStack enchanted = LootPlatform.enchantedTool(level, tool, silk, fortune);
-                    original = new ArrayList<>(net.minecraft.world.level.block.Block.getDrops(block, level, pos, blockEntity, player, enchanted));
-                } finally { RECOMPUTING.remove(); }
+            } else if (silk || fortune > 0 || LootPlatform.cluster(block)) {
+                original = rollDrops(level, pos, block, blockEntity, player, tool, silk, fortune);
             }
             boon(state, block, level, pos, original);
             toolLoot(level, player, tool, original, true);

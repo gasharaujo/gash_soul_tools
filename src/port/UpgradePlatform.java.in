@@ -46,6 +46,11 @@ final class UpgradePlatform {
         }
     }
 
+    static double baseHealth(Player player) {
+        var attribute = player.getAttribute(Attributes.MAX_HEALTH);
+        return attribute == null ? 20 : attribute.getBaseValue();
+    }
+
     static double attackDamage(Player player) { return player.getAttributeValue(Attributes.ATTACK_DAMAGE); }
 
     static boolean canGlide(ItemStack stack, LivingEntity entity) { return @CAN_GLIDE@; }

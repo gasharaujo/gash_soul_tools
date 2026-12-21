@@ -481,7 +481,7 @@ def generate_visuals(resources, variants, modern):
         name = tier + "_chamber"
         definition(name, model(name, tier, component("chamber", 0), "chamber"))
     parts = {"rope": "wooden", "diamond_gear": "diamond", "memory_accessor": "golden", "upgrade_base": "iron",
-             "speed_stone": "stone", "speed_iron": "iron", "speed_gold": "golden", "speed_netherite": "netherite",
+             "dropless_protection": "stone", "speed_stone": "stone", "speed_iron": "iron", "speed_gold": "golden", "speed_netherite": "netherite",
              "speed_soul": "soul", "fortune_soul": "soul", "multiply_iron": "iron"}
     from upgrades import definitions, material_tier
     parts.update({entry[0]: material_tier(entry[-1]) for entry in definitions()})

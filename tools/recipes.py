@@ -65,6 +65,8 @@ def generate_data(root: Path, port: str):
     shaped("upgrade_base", [" I ", "IGI", " I "], {"I": "iron_ingot", "G": "glass"})
     shaped("speed_stone", ["RSR", "SBS", "RSR"], {"B": soul("upgrade_base"), "S": "stone", "R": "redstone"})
 
+    shapeless("dropless_protection", [soul("speed_stone"), "string", "string"])
+
     tag_dir = "items" if legacy else "item"
     def item_tag(name, values):
         emit(f"data/soultech/tags/{tag_dir}/{name}", {"replace": False, "values": values})

@@ -17,7 +17,7 @@ PAGES = {
     ], ("Motors", "Motores")),
     "camaras": ("stone_chamber", ["stone_chamber", "iron_chamber", "diamond_chamber", "netherite_chamber", "soul_chamber"],
                 ("Chambers", "Câmaras")),
-    "upgrades": ("speed_iron", [entry[0] for entry in definitions()] + ["speed_stone"], ("Upgrades", "Upgrades")),
+    "upgrades": ("speed_iron", [entry[0] for entry in definitions()] + ["speed_stone", "dropless_protection"], ("Upgrades", "Upgrades")),
     "almas": ("soul_extractor", ["soul_extractor"], ("Souls and extraction", "Almas e extração")),
     "componentes": ("diamond_gear", ["rope", "upgrade_base", "diamond_gear", "memory_accessor"],
                    ("Crafting components", "Componentes")),

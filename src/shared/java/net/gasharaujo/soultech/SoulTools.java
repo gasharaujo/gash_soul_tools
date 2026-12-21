@@ -272,7 +272,8 @@ public final class SoulTools {
             if (convert(player, main, off, 1)) return true;
         }
         int tier = switch (bench) { case 0 -> 0; case 1 -> 1; case 2 -> 2; case 3 -> 4; default -> 6; };
-        if (partTier(off) > tier || gear == null && partTier(main) > tier) {
+        if ((partTier(off) > tier && !(bench >= 3 && motor(off) == Catalog.Motor.SOUL))
+                || gear == null && partTier(main) > tier) {
             message(player, "part_tier");
             return true;
         }
@@ -409,6 +410,7 @@ public final class SoulTools {
             off.shrink(1);
             save(tool, state);
             if (!returned.isEmpty()) give(player, returned);
+            ejectSoulUpgrades(player, tool, state);
             return;
         }
         if (UpgradeCatalog.get(part) != null) {
@@ -418,11 +420,7 @@ public final class SoulTools {
         }
     }
 
-    private static boolean canUseParts(Player player, GearState state, Catalog.Gear frame, Catalog.Motor motor) {
-        if ((frame.soul() || motor == Catalog.Motor.SOUL) && state.upgrades.stream().anyMatch(Catalog::soulUpgrade)) {
-            message(player, "soul_parts");
-            return false;
-        }
+    private static boolean canUseParts(Player player, GearState state, Catalog.Gear frame) {
         if (state.upgrades.stream().map(UpgradeCatalog::get).anyMatch(upgrade -> upgrade != null && !upgrade.fits(frame))) {
             message(player, "incompatible_upgrade");
             return false;
@@ -432,7 +430,7 @@ public final class SoulTools {
 
     private static void replaceFrame(Player player, ItemStack tool, ItemStack off, GearState state, Catalog.Gear replacement) {
         Catalog.Gear previous = state.gear;
-        if (!canUseParts(player, state, replacement, state.motor)) return;
+        if (!canUseParts(player, state, replacement)) return;
         if (!previous.type().equals(replacement.type()) && !Equipment.canKeepEnchantments(tool, replacement)) {
             message(player, "incompatible_frame");
             return;
@@ -448,11 +446,11 @@ public final class SoulTools {
         off.shrink(1);
         save(tool, state);
         give(player, returned);
+        ejectSoulUpgrades(player, tool, state);
     }
 
     private static void replaceMotor(Player player, ItemStack tool, ItemStack off, Catalog.Gear gear,
                                      GearState state, Catalog.Motor replacement) {
-        if (!canUseParts(player, state, gear, replacement)) return;
         int prepaid = reservation(player, off);
         if (prepaid < 0 || !motorFits(player, gear, prepaid)) return;
         Catalog.Motor previous = state.motor;
@@ -487,8 +485,12 @@ public final class SoulTools {
             message(player, "slots");
             return false;
         }
+        if (Platform.upgradeLimitReached(state, definition)) {
+            message(player, "upgrade_limit");
+            return false;
+        }
         if (Catalog.soulUpgrade(upgrade)) {
-            if (gear.soul() || state.motor == Catalog.Motor.SOUL || state.upgrades.contains(upgrade)) {
+            if (forbidsSoulUpgrades(state) || state.upgrades.contains(upgrade)) {
                 message(player, "soul_parts");
                 return false;
             }
@@ -520,13 +522,31 @@ public final class SoulTools {
         return true;
     }
 
+    private static boolean forbidsSoulUpgrades(GearState state) {
+        return state.gear != null && !state.gear.armor() && state.chamber == Catalog.CHAMBERS.length - 1;
+    }
+
+    private static void ejectSoulUpgrades(Player player, ItemStack tool, GearState state) {
+        if (!forbidsSoulUpgrades(state)) return;
+        for (int i = state.upgrades.size() - 1; i >= 0; i--) {
+            if (!Catalog.soulUpgrade(state.upgrades.get(i))) continue;
+            ItemStack removed = upgradeAt(state, i);
+            removeUpgradeAt(tool, state, i);
+            give(player, removed);
+        }
+    }
+
     public static ItemStack lastUpgrade(GearState state) {
         if (state.upgrades.isEmpty()) return ItemStack.EMPTY;
-        String last = state.upgrades.get(state.upgrades.size() - 1);
+        return upgradeAt(state, state.upgrades.size() - 1);
+    }
+
+    private static ItemStack upgradeAt(GearState state, int index) {
+        String last = state.upgrades.get(index);
         return withSamples(paidPart(last, state.owner, state.paidUpgrades.contains(last) ? state.upgradeCredits.getOrDefault(last, Catalog.SOUL) : 0,
                 state.convertedUpgrades.contains(last), state.upgradeStars.getOrDefault(last, 0),
-                state.upgradeOrigins.getOrDefault(last, ""), state.trashFilters.getOrDefault(state.upgrades.size() - 1, "")),
-                state.trashSamples.getOrDefault(state.upgrades.size() - 1, new CompoundTag()));
+                state.upgradeOrigins.getOrDefault(last, ""), state.trashFilters.getOrDefault(index, "")),
+                state.trashSamples.getOrDefault(index, new CompoundTag()));
     }
 
     public static boolean canRemoveUpgrade(Player player, GearState state) {
@@ -534,18 +554,28 @@ public final class SoulTools {
     }
 
     public static void removeUpgrade(Player player, ItemStack tool, GearState state) {
-        String upgrade = state.upgrades.get(state.upgrades.size() - 1);
+        removeUpgradeAt(tool, state, state.upgrades.size() - 1);
+    }
+
+    private static void removeUpgradeAt(ItemStack tool, GearState state, int index) {
+        String upgrade = state.upgrades.get(index);
         if (Catalog.soulUpgrade(upgrade) || state.paidUpgrades.contains(upgrade)) {
             state.convertedUpgrades.remove(upgrade);
             state.paidUpgrades.remove(upgrade);
             state.upgradeCredits.remove(upgrade);
             state.upgradeStars.remove(upgrade);
             state.upgradeOrigins.remove(upgrade);
-            updateOwner(player, state);
         }
-        state.trashFilters.remove(state.upgrades.size() - 1);
-        state.trashSamples.remove(state.upgrades.size() - 1);
-        state.upgrades.remove(state.upgrades.size() - 1);
+        if (state.invested() == 0) state.owner = "";
+        for (int i = index; i < state.upgrades.size(); i++) {
+            String filter = state.trashFilters.remove(i + 1);
+            var samples = state.trashSamples.remove(i + 1);
+            state.trashFilters.remove(i);
+            state.trashSamples.remove(i);
+            if (filter != null) state.trashFilters.put(i, filter);
+            if (samples != null) state.trashSamples.put(i, samples);
+        }
+        state.upgrades.remove(index);
         save(tool, state);
     }
 
@@ -696,6 +726,7 @@ public final class SoulTools {
                 ItemStack stack = player.getInventory().getItem(slot);
                 if (assembled(stack) && processed.add(stack)) {
                     GearState state = state(stack);
+                    ejectSoulUpgrades(player, stack, state);
                     if (state.process(level.getGameTime()) | EnergyFuel.recharge(player, stack, state)) save(stack, state);
                 }
             }
@@ -703,12 +734,14 @@ public final class SoulTools {
                 ItemStack stack = player.getItemBySlot(slot);
                 if (assembled(stack) && processed.add(stack)) {
                     GearState state = state(stack);
+                    ejectSoulUpgrades(player, stack, state);
                     if (state.process(level.getGameTime()) | EnergyFuel.recharge(player, stack, state)) save(stack, state);
                 }
             }
             ItemStack off = player.getOffhandItem();
             if (assembled(off) && processed.add(off)) {
                 GearState state = state(off);
+                ejectSoulUpgrades(player, off, state);
                 if (state.process(level.getGameTime()) | EnergyFuel.recharge(player, off, state)) save(off, state);
             }
         }
@@ -744,7 +777,7 @@ public final class SoulTools {
         GearState state = state(stack);
         if (!state.powered()) return 0;
         if (state.soul("speed")) speed = Math.max(speed, 1_000_000);
-        if (pos == null || !state.has("speed_cap")) return speed;
+        if (pos == null || !(state.has("speed_cap") || state.has("dropless_protection"))) return speed;
         float hardness = block.getDestroySpeed(player.level(), pos);
         return hardness > 0 ? Math.min(speed, hardness * (correctTool(stack, block) ? 29 : 99)) : speed;
     }
