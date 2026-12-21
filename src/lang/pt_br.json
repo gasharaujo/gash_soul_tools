@@ -13,7 +13,7 @@
   "message.soultech.disabled": "Desativado",
   "message.soultech.magnet_target": "Ímã vinculado ao recipiente em %s.",
   "message.soultech.full_soul": "Este upgrade exige carcaça e motor de alma.",
-  "message.soultech.soul_parts": "Upgrades de alma exigem peças comuns. Cada upgrade de alma é único.",
+  "message.soultech.soul_parts": "Upgrades de alma são únicos e não podem ser instalados em ferramentas ou armas com câmara de alma.",
   "message.soultech.empty_extractor": "Este equipamento não tem alma para recuperar.",
   "message.soultech.empty_motor": "Recarregue o motor para atacar.",
   "message.soultech.no_motor": "Monte uma carcaça com um motor em uma Bancada de Almas.",
@@ -66,5 +66,13 @@
   "message.soultech.mod_boss_reward": "Primeira vitória contra %s. Você ganhou ¼ de alma.",
   "message.soultech.part_tier": "Esta peça exige uma bancada de alma de tier superior.",
   "key.soultech.boss_checklist": "Lista de chefes",
-  "message.soultech.boss_checklist": "Lista de chefes (%s/%s derrotados)"
+  "message.soultech.boss_checklist": "Lista de chefes (%s/%s derrotados)",
+  "message.soultech.upgrade_limit": "Este upgrade atingiu o limite configurado.",
+  "item.soultech.dropless_protection": "Proteção contra quebra sem drops",
+  "tooltip.soultech.upgrade.dropless_protection": "Impede quebrar blocos sem drops e mantém o limitador de velocidade de pedra.",
+  "key.soultech.health_hud": "Alternar HUD de vida",
+  "message.soultech.health_hud": "HUD de vida: %s",
+  "health_hud.soultech.vanilla": "Vanilla",
+  "health_hud.soultech.numeric": "Barra numérica",
+  "health_hud.soultech.percentage": "Barra percentual"
 }

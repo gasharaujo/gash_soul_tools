@@ -122,6 +122,8 @@ java("UpgradePlatform", shared | {
     }''',
 })
 java("LootPlatform", shared | {
+    "COPY_ENCHANTS": ('EnchantmentHelper.setEnchantments(EnchantmentHelper.getEnchantments(original), reference);' if FORGE else
+                      'reference.set(net.minecraft.core.component.DataComponents.ENCHANTMENTS, original.getOrDefault(net.minecraft.core.component.DataComponents.ENCHANTMENTS, net.minecraft.world.item.enchantment.ItemEnchantments.EMPTY));'),
     "ENCHANT": '''var enchants = EnchantmentHelper.getEnchantments(stack);
         if (silk) enchants.put(Enchantments.SILK_TOUCH, 1);
         else enchants.merge(Enchantments.BLOCK_FORTUNE, fortune, (a, b) -> Math.min(255, a + b));
@@ -263,8 +265,8 @@ java("Platform", shared | {
     "BLOCK_REGISTRY": "net.minecraftforge.registries.ForgeRegistries.BLOCKS" if FORGE else "Registries.BLOCK",
     "CONSTRUCTOR": "public Platform(FMLJavaModLoadingContext context)" if FORGE else "public Platform(IEventBus bus, ModContainer container)",
     "INIT": (
-        'IEventBus bus = context.getModEventBus();\n        context.registerConfig(ModConfig.Type.COMMON, CONFIG);'
-        if FORGE else 'container.registerConfig(ModConfig.Type.' + ('SYNCED' if NEWEST else 'SERVER') + ', CONFIG);'
+        'IEventBus bus = context.getModEventBus();\n        context.registerConfig(ModConfig.Type.COMMON, CONFIG);\n        context.registerConfig(ModConfig.Type.CLIENT, CLIENT_CONFIG);'
+        if FORGE else 'container.registerConfig(ModConfig.Type.' + ('SYNCED' if NEWEST else 'SERVER') + ', CONFIG);\n        container.registerConfig(ModConfig.Type.CLIENT, CLIENT_CONFIG);'
     ) + '\n        BalanceNetwork.register(bus);',
     "GAME_BUS": "net.minecraftforge.common.MinecraftForge.EVENT_BUS" if FORGE else "net.neoforged.neoforge.common.NeoForge.EVENT_BUS",
     "TAB_KEY": TAB,
@@ -825,7 +827,13 @@ java("Client", shared | {
                 event.registerAboveAll(Platform.key("soul_balance"), (graphics, delta) -> draw(graphics)));"""
     ),
     "SMOKE": "",
-    "KEY_REGISTER": "bus.addListener(Client::upgradeKeys);\n        var game = " + API + ('.common.MinecraftForge.EVENT_BUS' if FORGE else '.common.NeoForge.EVENT_BUS') + ";\n        game.addListener(Client::upgradeTick);\n        game.addListener(Client::airSwing);\n        game.addListener(Client::lavaFog);",
+    "HEALTH_EVENT": API + (".client.event.RenderGuiOverlayEvent.Pre" if FORGE else ".client.event.RenderGuiLayerEvent.Pre"),
+    "HEALTH_LAYER": ("event.getOverlay().id().equals(net.minecraftforge.client.gui.overlay.VanillaGuiOverlay.PLAYER_HEALTH.id())" if FORGE else
+                     "event.getName().equals(net.neoforged.neoforge.client.gui.VanillaGuiLayers.PLAYER_HEALTH)"),
+    "LEFT_HEIGHT": "((net.minecraftforge.client.gui.overlay.ForgeGui) minecraft.gui).leftHeight" if FORGE else "minecraft.gui.hud.leftHeight" if NEWEST else "minecraft.gui.leftHeight",
+    "HEALTH_TEXT": ("graphics.text" if MODERN else "graphics.drawString") +
+        "(minecraft.font, label, x + (width - minecraft.font.width(label)) / 2, y + 1, 0xFFFFFFFF, true);",
+    "KEY_REGISTER": "bus.addListener(Client::upgradeKeys);\n        var game = " + API + ('.common.MinecraftForge.EVENT_BUS' if FORGE else '.common.NeoForge.EVENT_BUS') + ";\n        game.addListener(Client::upgradeTick);\n        game.addListener(Client::airSwing);\n        game.addListener(Client::lavaFog);\n        game.addListener(Client::healthHud);",
     "OPEN_BOSS_SCREEN": ("client.gui.setScreen(new BossChecklistScreen(rows))" if NEWEST else "client.setScreen(new BossChecklistScreen(rows))"),
     "KEY_CATEGORY": 'var category = KeyMapping.Category.register(Platform.key("upgrades"));' if MODERN else 'String category = "key.categories.soultech";',
     "CLIENT_TICK": API + ('.event.TickEvent.ClientTickEvent' if FORGE else '.client.event.ClientTickEvent.Post'),

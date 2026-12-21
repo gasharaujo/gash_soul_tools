@@ -25,7 +25,7 @@ final class UpgradeCatalog {
 
         int tier() {
             if (soul) return 6;
-            if (kind.equals("speed_cap")) return 1;
+            if (kind.equals("speed_cap") || kind.equals("dropless_protection")) return 1;
             if (!damageType.isEmpty()) return 2;
             return Math.min(5, level + 1);
         }
@@ -52,6 +52,7 @@ final class UpgradeCatalog {
         );
         for (Upgrade upgrade : upgrades) REGISTRY.put(upgrade.id(), upgrade);
         legacy("speed_stone", "speed_cap", "drill", 1);
+        REGISTRY.put("dropless_protection", new Upgrade("dropless_protection", "dropless_protection", "drill", 1, false, false, ""));
 
     }
 
@@ -81,7 +82,7 @@ final class UpgradeCatalog {
             return soul(result) ? result : "";
         }
         Upgrade upgrade = get(id);
-        if (upgrade == null || upgrade.soul() || upgrade.kind().equals("speed_cap")) return "";
+        if (upgrade == null || upgrade.soul() || (upgrade.kind().equals("speed_cap") || upgrade.kind().equals("dropless_protection"))) return "";
         if (upgrade.kind().equals("damage_type") || !upgrade.levelled() || upgrade.level() == 4) return upgrade.kind() + "_soul";
         return "";
     }

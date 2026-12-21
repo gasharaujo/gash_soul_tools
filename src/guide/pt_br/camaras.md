@@ -10,4 +10,4 @@ A câmara define quantos upgrades cabem no equipamento. Instale ou troque a câm
 | Netherite | 8 | Ferraria: caixa de shulker, câmara de diamante e lingote de netherite. |
 | Alma | Ilimitado | Converta uma câmara de netherite numa bancada de diamante ou superior usando uma alma e 16 estrelas do Nether. |
 
-Para instalar uma câmara menor, retire primeiro o excesso de upgrades. A bancada devolve a câmara anterior.
+Para instalar uma câmara menor, retire primeiro o excesso de upgrades. A bancada devolve a câmara anterior. Em ferramentas e armas, instalar a câmara de alma também devolve os upgrades de alma instalados ao inventário ou ao chão caso esteja cheio.

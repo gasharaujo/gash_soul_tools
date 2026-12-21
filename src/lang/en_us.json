@@ -13,7 +13,7 @@
   "message.soultech.disabled": "Disabled",
   "message.soultech.magnet_target": "Magnet linked to the container at %s.",
   "message.soultech.full_soul": "This upgrade requires a Soul frame and Soul motor.",
-  "message.soultech.soul_parts": "Soul upgrades require regular parts. Each Soul upgrade is unique.",
+  "message.soultech.soul_parts": "Soul upgrades are unique and cannot be installed in tools or weapons with a Soul chamber.",
   "message.soultech.empty_extractor": "This equipment has no soul to recover.",
   "message.soultech.empty_motor": "Recharge the motor before attacking.",
   "message.soultech.no_motor": "Assemble a frame with a motor at a Soul Workbench.",
@@ -66,5 +66,13 @@
   "message.soultech.mod_boss_reward": "First victory over %s. You gained a quarter of a soul.",
   "message.soultech.part_tier": "This part requires a higher-tier soul workbench.",
   "key.soultech.boss_checklist": "Boss checklist",
-  "message.soultech.boss_checklist": "Boss checklist (%s/%s defeated)"
+  "message.soultech.boss_checklist": "Boss checklist (%s/%s defeated)",
+  "message.soultech.upgrade_limit": "This upgrade has reached its configured limit.",
+  "item.soultech.dropless_protection": "Dropless Protection",
+  "tooltip.soultech.upgrade.dropless_protection": "Prevents breaking blocks that yield no drops and retains the Stone Speed limiter.",
+  "key.soultech.health_hud": "Cycle health HUD",
+  "message.soultech.health_hud": "Health HUD: %s",
+  "health_hud.soultech.vanilla": "Vanilla",
+  "health_hud.soultech.numeric": "Numeric bar",
+  "health_hud.soultech.percentage": "Percentage bar"
 }

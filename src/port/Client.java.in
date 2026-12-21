@@ -25,6 +25,9 @@ final class Client {
         KeyMapping checklist = new KeyMapping("key.soultech.boss_checklist", com.mojang.blaze3d.platform.InputConstants.getKey("key.keyboard.b").getValue(), category);
         UPGRADE_KEYS.put("boss_checklist", checklist);
         event.register(checklist);
+        KeyMapping healthHud = new KeyMapping("key.soultech.health_hud", com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(), category);
+        UPGRADE_KEYS.put("health_hud", healthHud);
+        event.register(healthHud);
         for (String kind : UpgradeEffects.CONTROL_KEYS) {
             KeyMapping key = new KeyMapping("key.soultech." + kind, com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(), category);
             UPGRADE_KEYS.put(kind, key);
@@ -43,6 +46,12 @@ final class Client {
         }
         for (var entry : UPGRADE_KEYS.entrySet()) while (entry.getValue().consumeClick()) {
             String kind = entry.getKey();
+            if (kind.equals("health_hud")) {
+                Platform.cycleHealthHud();
+                Platform.message(player, Component.translatable("message.soultech.health_hud",
+                        Component.translatable("health_hud.soultech." + Platform.healthHud().name().toLowerCase(java.util.Locale.ROOT))));
+                continue;
+            }
             if (kind.equals("boss_checklist")) {
                 BalanceNetwork.toggle(kind, true);
                 continue;
@@ -86,12 +95,38 @@ final class Client {
         @FOG_CANCEL@
     }
 
+    private static void healthHud(@HEALTH_EVENT@ event) {
+        Minecraft minecraft = Minecraft.getInstance();
+        var player = minecraft.player;
+        if (player == null || player.isCreative() || player.isSpectator() || player.getMaxHealth() <= 40 || Platform.healthHud() == Platform.HealthHud.VANILLA
+                || !(@HEALTH_LAYER@)) return;
+        event.setCanceled(true);
+        var graphics = event.getGuiGraphics();
+        int x = graphics.guiWidth() / 2 - 91;
+        int y = graphics.guiHeight() - @LEFT_HEIGHT@;
+        @LEFT_HEIGHT@ += 10;
+        float health = player.getHealth();
+        float max = player.getMaxHealth();
+        int width = 81;
+        graphics.fill(x, y, x + width, y + 9, 0xFF211B22);
+        int fill = Math.round((width - 2) * Math.max(0, Math.min(1, health / max)));
+        graphics.fill(x + 1, y + 1, x + 1 + fill, y + 8, 0xFFD33E4F);
+        if (player.getAbsorptionAmount() > 0) {
+            int shield = Math.round((width - 2) * Math.min(1, player.getAbsorptionAmount() / max));
+            graphics.fill(x + 1, y + 7, x + 1 + shield, y + 8, 0xFFFFCA52);
+        }
+        String label = Platform.healthHud() == Platform.HealthHud.PERCENTAGE
+                ? Math.round(health / max * 100) + "%"
+                : Math.round(health) + "/" + Math.round(max);
+        @HEALTH_TEXT@
+    }
+
     private static void draw(@GRAPHICS@ graphics) {
         Minecraft minecraft = Minecraft.getInstance();
         int balance = BalanceNetwork.clientBalance;
         if (minecraft.player == null || balance < 0 || @GUI_HIDDEN@) return;
         int x = graphics.guiWidth() / 2 - 91;
-        int y = graphics.guiHeight() - 50;
+        int y = graphics.guiHeight() - Math.max(50, @LEFT_HEIGHT@ + 10);
         int icons = Math.min(10, Math.max(1, (balance + 3) / 4));
         for (int index = 0; index < icons; index++) {
             int fill = Math.max(0, Math.min(4, balance - index * 4));

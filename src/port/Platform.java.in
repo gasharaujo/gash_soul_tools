@@ -64,6 +64,12 @@ public final class Platform {
     private static final @CONFIG@.IntValue STARTING_QUARTERS;
     private static final @CONFIG@.IntValue DEATH_PROTECTION_USES;
     private static final @CONFIG@.BooleanValue STACK_UPGRADES;
+    private static final @CONFIG@.ConfigValue<List<? extends String>> UPGRADE_LIMITS;
+    private static final @CONFIG@.DoubleValue MAX_UPGRADE_HEALTH;
+    private static final @CONFIG@.DoubleValue MAX_EVASION;
+    enum HealthHud { VANILLA, NUMERIC, PERCENTAGE }
+    private static final @CONFIG@ CLIENT_CONFIG;
+    private static final @CONFIG@.EnumValue<HealthHud> HEALTH_HUD;
     private static final @SPEED_TYPE@ SPEED_ID = @SPEED_ID@;
 @FIELDS@
 
@@ -75,7 +81,18 @@ public final class Platform {
                 .defineInRange("deathProtectionUses", 512, 1, 1_000_000);
         STACK_UPGRADES = builder.comment("Allow multiple upgrades of the same type to combine.")
                 .define("stackUpgrades", true);
+        UPGRADE_LIMITS = builder.comment("Maximum copies per equipment, by upgrade ID (or kind). -1 means unlimited. 0 disables installation.")
+                .defineList("upgradeLimits", Catalog.UPGRADES.stream().map(id -> id + "=-1").toList(),
+                        value -> value instanceof String entry && validUpgradeLimit(entry));
+        MAX_UPGRADE_HEALTH = builder.comment("Maximum health points obtainable from Soul Tools armor upgrades (2 points = 1 heart).")
+                .defineInRange("maxUpgradeHealth", 1024.0, 1.0, 1024.0);
+        MAX_EVASION = builder.comment("Maximum evasion chance from upgrades, between 0 and 1.")
+                .defineInRange("maxUpgradeEvasion", 1.0, 0.0, 1.0);
         CONFIG = builder.build();
+        var clientBuilder = new @CONFIG@.Builder();
+        HEALTH_HUD = clientBuilder.comment("Health display when maximum health exceeds 40 points.")
+                .defineEnum("healthHud", HealthHud.NUMERIC);
+        CLIENT_CONFIG = clientBuilder.build();
     }
 
     @CONSTRUCTOR@ {
@@ -195,6 +212,35 @@ public final class Platform {
     static boolean client(Level level) { return @IS_CLIENT@; }
     static boolean betterCombatLoaded() { return @FML@.ModList.get().isLoaded("bettercombat"); }
     static boolean stackUpgrades() { return STACK_UPGRADES.get(); }
+    static double maxUpgradeHealth() { return MAX_UPGRADE_HEALTH.get(); }
+    static double maxEvasion() { return MAX_EVASION.get(); }
+    static HealthHud healthHud() { return HEALTH_HUD.get(); }
+    static void cycleHealthHud() {
+        HealthHud[] modes = HealthHud.values();
+        HEALTH_HUD.set(modes[(healthHud().ordinal() + 1) % modes.length]);
+        HEALTH_HUD.save();
+    }
+
+    private static boolean validUpgradeLimit(String entry) {
+        int split = entry.lastIndexOf('=');
+        if (split <= 0) return false;
+        try { return Integer.parseInt(entry.substring(split + 1)) >= -1; }
+        catch (NumberFormatException invalid) { return false; }
+    }
+
+    static boolean upgradeLimitReached(GearState state, UpgradeCatalog.Upgrade upgrade) {
+        for (String entry : UPGRADE_LIMITS.get()) {
+            int split = entry.lastIndexOf('=');
+            if (!validUpgradeLimit(entry)) continue;
+            String key = entry.substring(0, split);
+            int limit = Integer.parseInt(entry.substring(split + 1));
+            if (limit < 0) continue;
+            if (key.equals(upgrade.id()) && state.count(upgrade.id()) >= limit) return true;
+            if (key.equals(upgrade.kind()) && state.upgrades.stream().map(UpgradeCatalog::get)
+                    .filter(other -> other != null && other.kind().equals(key)).count() >= limit) return true;
+        }
+        return false;
+    }
     static int startingQuarters() { return STARTING_QUARTERS.get(); }
     static int deathProtectionUses() { return DEATH_PROTECTION_USES.get(); }
     static int integer(CompoundTag tag, String key) { return @GET_INT@; }
@@ -345,7 +391,13 @@ public final class Platform {
     }
 
     private static void areaBreak(@BREAK_EVENT@ event) {
-        if (event.getPlayer() instanceof ServerPlayer player) UpgradeEffects.areaBreak(player, event.getPos());
+        if (event.getPlayer() instanceof ServerPlayer player) {
+            if (UpgradeLoot.preventDroplessBreak(player, event.getPos())) {
+                event.setCanceled(true);
+                return;
+            }
+            UpgradeEffects.areaBreak(player, event.getPos());
+        }
     }
 
     private static void playerTick(@TICK_EVENT@ event) {

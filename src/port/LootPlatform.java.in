@@ -12,8 +12,23 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.Level;
 
 final class LootPlatform {
-    static ItemStack enchantedTool(ServerLevel level, ItemStack original, boolean silk, int fortune) {
+    static boolean cluster(net.minecraft.world.level.block.state.BlockState block) {
+        var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(block.getBlock());
+        return id.getPath().endsWith("_cluster") &&
+                (id.getNamespace().equals("geore") || id.getNamespace().equals("minecraft"));
+    }
+
+    static ItemStack enchantedTool(ServerLevel level, ItemStack original, net.minecraft.world.level.block.state.BlockState block,
+                                   boolean silk, int fortune) {
         ItemStack stack = original.copy();
+        if (cluster(block)) {
+            // Cluster loot tables test the vanilla cluster_max_harvestables item tag.
+            ItemStack reference = Equipment.enchantmentReference(original);
+            if (!reference.isEmpty()) {
+                @COPY_ENCHANTS@
+                stack = reference;
+            }
+        }
         @ENCHANT@
         return stack;
     }
