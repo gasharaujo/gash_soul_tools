@@ -20,6 +20,6 @@ A velocidade de pedra continua tendo receita própria e limita a broca para impe
 
 ## Configuração
 
-A config do servidor `upgradeLimits` lista entradas como `speed_iron=3` (três unidades por peça) e `speed=8` (todos os tiers de velocidade somados). Use -1 para permitir unidades ilimitadas e 0 para impedir a instalação. As regras de espaço e unicidade da câmara continuam valendo. `maxUpgradeHealth` limita a vida obtida pelos upgrades em pontos de vida (dois pontos por coração). `maxUpgradeEvasion` limita a esquiva como fração entre 0 e 1.
+A config do servidor `upgradeLimits` lista entradas como `speed_iron=3` (três unidades por peça) e `speed=8` (todos os tiers de velocidade somados). Use -1 para permitir unidades ilimitadas e 0 para impedir a instalação. As regras de espaço e unicidade da câmara continuam valendo. `maxUpgradeHealth` limita a vida obtida pelos upgrades em pontos de vida (dois pontos por coração). `maxUpgradeEvasion` limita a esquiva como fração entre 0 e 1, com padrão de 0,75 (75%).
 
 Quando a vida máxima passa de 40 pontos, a HUD padrão mostra uma barra numérica compacta. Use o atalho Alternar HUD de vida (configure no menu de controles) ou a config do cliente `healthHud` para escolher Vanilla, Barra numérica ou Barra percentual. O preenchimento dourado indica absorção.

@@ -95,8 +95,8 @@ final class UpgradeEffects {
 
     static void tick(Player player) {
         List<Worn> armor = armor(player);
-        double flat = amount(armor, "health_flat", 4);
-        double health = amount(armor, "health_multiply", .2);
+        double flat = amount(armor, "health_flat", 2);
+        double health = amount(armor, "health_multiply", .05);
         double speed = amount(armor, "speed", .2);
         double reach = amount(armor, "reach", 1);
         double baseHealth = UpgradePlatform.baseHealth(player);

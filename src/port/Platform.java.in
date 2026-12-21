@@ -87,7 +87,7 @@ public final class Platform {
         MAX_UPGRADE_HEALTH = builder.comment("Maximum health points obtainable from Soul Tools armor upgrades (2 points = 1 heart).")
                 .defineInRange("maxUpgradeHealth", 1024.0, 1.0, 1024.0);
         MAX_EVASION = builder.comment("Maximum evasion chance from upgrades, between 0 and 1.")
-                .defineInRange("maxUpgradeEvasion", 1.0, 0.0, 1.0);
+                .defineInRange("maxUpgradeEvasion", 0.75, 0.0, 1.0);
         CONFIG = builder.build();
         var clientBuilder = new @CONFIG@.Builder();
         HEALTH_HUD = clientBuilder.comment("Health display when maximum health exceeds 40 points.")

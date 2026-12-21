@@ -20,6 +20,6 @@ Stone Speed retains its own recipe and prevents instant drill mining, including 
 
 ## Configuration
 
-The server config `upgradeLimits` lists entries such as `speed_iron=3` (three copies per item) and `speed=8` (all speed tiers combined). A value of -1 allows unlimited copies, and 0 prevents installation. Other chamber and uniqueness rules still apply. `maxUpgradeHealth` caps health obtained from the upgrades in health points (two points per heart). `maxUpgradeEvasion` caps evasion as a fraction from 0 to 1.
+The server config `upgradeLimits` lists entries such as `speed_iron=3` (three copies per item) and `speed=8` (all speed tiers combined). A value of -1 allows unlimited copies, and 0 prevents installation. Other chamber and uniqueness rules still apply. `maxUpgradeHealth` caps health obtained from the upgrades in health points (two points per heart). `maxUpgradeEvasion` caps evasion as a fraction from 0 to 1, with a default of 0.75 (75%).
 
 When maximum health exceeds 40 points, the default HUD shows a compact numeric health bar. Use the Cycle Health HUD key (assign it in the controls menu) or the client config `healthHud` to choose Vanilla, Numeric or Percentage. Golden fill indicates absorption.
