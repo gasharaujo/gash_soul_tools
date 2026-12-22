@@ -2,8 +2,9 @@
 
 O saldo inicial padrão é **uma alma**. O HUD mostra o saldo em quartos e a configuração do servidor define o valor inicial.
 
-- Converter uma carcaça ou motor de armadura custa **¼ de alma e 16 estrelas do Nether** por peça.
-- Converter uma carcaça ou motor de arma ou ferramenta custa **uma alma e 16 estrelas do Nether** por peça. Para criar o motor, segure as estrelas na mão principal e o motor de netherite na secundária ao agachar e clicar na bancada.
+- Converter uma carcaça de armadura custa **¼ de alma e 16 estrelas do Nether**.
+- Converter uma carcaça de arma ou ferramenta custa **uma alma e 16 estrelas do Nether**.
+- O Motor Soul funciona em todos os tipos de equipamento e custa **¼ de alma e 16 estrelas do Nether** para converter, em qualquer ordem das mãos. O extrator devolve o valor registrado, inclusive de motores criados anteriormente.
 - Converter um upgrade de alma custa **¼ de alma e 4 estrelas do Nether** e usa o upgrade de netherite ou básico como base.
 - Converter a câmara de alma custa **uma alma e 16 estrelas do Nether**. A câmara libera espaços ilimitados.
 - A alma é cobrada exclusivamente na conversão da peça. A montagem, instalação e troca são gratuitas. Uma peça retirada leva o seu crédito de volta e pode ser reutilizada ou levada ao extrator.

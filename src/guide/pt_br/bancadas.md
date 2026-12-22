@@ -20,6 +20,6 @@
 
 Agache e clique numa bancada de diamante ou netherite com a carcaça de netherite na mão principal e **16 estrelas do Nether** na secundária.
 
-Para criar um **motor de armadura**, use o motor de netherite na mão principal e as estrelas na secundária. Para um **motor de arma ou ferramenta**, inverta as mãos. A bancada cobra a alma na criação e o [Extrator de Almas](almas.md) recupera os materiais de conversão.
+Para criar um **Motor Soul**, use um motor de netherite na mão principal e 16 estrelas na secundária. Ambas as ordens das mãos custam ¼ de alma e produzem um motor universal. A bancada registra o pagamento na criação e o [Extrator de Almas](almas.md) recupera os materiais de conversão.
 
 Para converter um upgrade de netherite, um upgrade básico ou um tipo de dano, segure-o na mão principal e 4 estrelas do Nether na secundária. Cada conversão custa **¼ de alma**. Para a câmara de alma, use a câmara de netherite e 16 estrelas. O custo é de uma alma.

@@ -20,6 +20,6 @@
 
 Sneak-right-click a diamond or netherite workbench with a netherite frame in your main hand and **16 Nether Stars** in your offhand.
 
-For an **armor motor**, hold the netherite motor in your main hand and the stars in your offhand. For a **tool or weapon motor**, swap hands. The workbench charges souls when you create the part. The [Soul Extractor](almas.md) recovers the conversion materials.
+For a **Soul Motor**, hold a netherite motor in your main hand and 16 Nether Stars in the offhand. Either hand order costs ¼ soul and produces a universal motor. Payment is recorded at conversion and recovered by the [Soul Extractor](almas.md).
 
 To convert a netherite upgrade, a basic upgrade or a damage type, hold the upgrade in your main hand and 4 Nether Stars in your offhand. Each conversion costs **¼ soul**. For the Soul chamber, use a netherite chamber and 16 stars. It costs one soul.

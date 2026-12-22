@@ -2,8 +2,9 @@
 
 The default starting balance is **one soul**. The HUD shows quarters, and the server config sets the starting value.
 
-- Converting an armor frame or motor costs **¼ soul and 16 Nether Stars** per part.
-- Converting a tool or weapon frame or motor costs **one soul and 16 Nether Stars** per part. To create the motor, sneak-right-click the workbench with the stars in your main hand and the netherite motor in your offhand.
+- Converting an armor frame costs **¼ soul and 16 Nether Stars**.
+- Converting a tool or weapon frame costs **one soul and 16 Nether Stars**.
+- A Soul Motor works with every equipment type and costs **¼ soul and 16 Nether Stars** to convert, in either hand order. The extractor refunds the recorded payment, including previously created motors.
 - Converting a Soul upgrade costs **¼ soul and 4 Nether Stars** and uses the netherite or basic upgrade as its base.
 - Converting a Soul chamber costs **one soul and 16 Nether Stars** and allows unlimited upgrade slots.
 - Souls are charged when a part is converted. Assembly, installation and swapping are free. A removed part keeps its credit for reassembly or extraction.
