@@ -430,10 +430,6 @@ public final class Platform {
                 int stars = SoulTools.reservedStars(stack);
                 if (stars > 0) event.getToolTip().add(net.minecraft.network.chat.Component.translatable(
                         "tooltip.soultech.reserved_stars", stars).withStyle(net.minecraft.ChatFormatting.GRAY));
-                if (stack.is(item(Catalog.Motor.SOUL.id)) && reserved == 1) {
-                    event.getToolTip().add(net.minecraft.network.chat.Component.translatable(
-                            "tooltip.soultech.armor_motor").withStyle(net.minecraft.ChatFormatting.GRAY));
-                }
             }
         }
     }

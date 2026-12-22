@@ -10,7 +10,7 @@ Hold the equipment, crouch, and right-click. Coal motors use coal or charcoal. F
 | Gold | Up to 64 uses per coal, capped by remaining capacity | 32 | One use per tick. |
 | Diamond | Up to 512 uses per 1,000 mB of lava | 2,048 | One use per second. |
 | Netherite | Up to 512 uses per 1,000 mB of lava | 8,192 | One use every 5 ticks. |
-| Soul | Unlimited uses | Unlimited | Costs souls to create. Can be installed at a diamond or netherite workbench. |
+| Soul | Unlimited uses | Unlimited | Costs souls to create. Works with all frames and can be installed at a diamond or netherite workbench. |
 
 ## Recharging someone else’s armor
 

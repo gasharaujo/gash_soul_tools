@@ -316,13 +316,38 @@ final class SelfTest {
         check(SoulTools.balance(player) == 3, "armor frame conversion spends one quarter");
         ItemStack frame = takeReservedPart(player, "soul_boots_frame", 1);
         convert(player, pos, "netherite_motor", 16, false);
-        check(SoulTools.balance(player) == 2, "armor motor conversion spends one quarter");
+        check(SoulTools.balance(player) == 2, "Soul motor conversion spends one quarter");
         ItemStack motor = takeReservedPart(player, "soul_motor", 1);
         check(SoulTools.reservedStars(frame) == 16 && SoulTools.reservedStars(motor) == 16, "loose parts record stars");
         ItemStack drill = SoulTools.make(Catalog.gear("iron_drill"), Catalog.Motor.STONE);
+        var drillState = SoulTools.state(drill);
+        drillState.chamber = 1;
+        drillState.upgrades.add("speed_soul");
+        SoulTools.save(drill, drillState);
+        level.setBlockAndUpdate(pos, Platform.block("diamond_soul_workbench").defaultBlockState());
         click(player, pos, drill, motor);
-        check(!motor.isEmpty() && SoulTools.state(drill).motor == Catalog.Motor.STONE && SoulTools.balance(player) == 2,
-                "an armor motor cannot charge more when installed in a tool");
+        check(motor.isEmpty() && SoulTools.state(drill).motor == Catalog.Motor.SOUL
+                && SoulTools.state(drill).motorCredit == 1 && SoulTools.state(drill).has("speed")
+                && SoulTools.balance(player) == 2, "quarter-soul motor installs on a drill with a Soul upgrade");
+        click(player, pos, drill, stack("stone_crank"));
+        motor = takeReservedPart(player, "soul_motor", 1);
+        check(SoulTools.reservedStars(motor) == 16 && SoulTools.balance(player) == 2,
+                "quarter-soul motor swap preserves its payment");
+        click(player, pos, drill, ItemStack.EMPTY);
+        click(player, pos, drill, ItemStack.EMPTY);
+
+        ItemStack weaponFrame = stack("iron_claws_frame");
+        click(player, pos, weaponFrame, motor);
+        check(weaponFrame.isEmpty() && motor.isEmpty(), "quarter-soul motor assembles a weapon");
+        ItemStack weapon = takeFromInventory(player, item -> Catalog.gear("iron_claws").equals(SoulTools.gear(item)));
+        check(SoulTools.state(weapon).motorCredit == 1 && SoulTools.state(weapon).motor == Catalog.Motor.SOUL,
+                "weapon assembly preserves quarter-soul motor credit");
+        click(player, pos, weapon, stack("iron_drill_frame"));
+        check(Catalog.gear("iron_drill").equals(SoulTools.gear(weapon)) && SoulTools.state(weapon).motorCredit == 1,
+                "frame swap preserves a quarter-soul motor on a tool");
+        click(player, pos, weapon, stack("stone_crank"));
+        motor = takeReservedPart(player, "soul_motor", 1);
+        level.setBlockAndUpdate(pos, bench);
         click(player, pos, frame, motor);
         check(frame.isEmpty() && motor.isEmpty() && SoulTools.balance(player) == 2,
                 "armor assembly credits both prepaid parts");
@@ -363,16 +388,20 @@ final class SelfTest {
 
         level.setBlockAndUpdate(pos, bench);
         convert(player, pos, "netherite_motor", 16, true);
-        check(SoulTools.balance(player) == 0, "tool motor costs one soul at conversion");
-        ItemStack replacement = takeReservedPart(player, "soul_motor", 4);
+        check(SoulTools.balance(player) == 3, "reversed hand order also charges one quarter for a Soul motor");
+        ItemStack replacement = takeReservedPart(player, "soul_motor", 1);
+        ItemStack legacyMotor = replacement.copy();
+        var legacyData = Platform.data(legacyMotor);
+        legacyData.putInt("reserved_soul_quarters", 4);
+        Platform.writeData(legacyMotor, legacyData);
         level.setBlockAndUpdate(pos, Platform.block("diamond_soul_workbench").defaultBlockState());
         click(player, pos, drill, replacement);
-        check(replacement.isEmpty() && SoulTools.state(drill).convertedMotorCost == 4 && SoulTools.balance(player) == 0,
-                "tool motor installation works with an empty balance");
+        check(replacement.isEmpty() && SoulTools.state(drill).convertedMotorCost == 1 && SoulTools.balance(player) == 3,
+                "Soul motor installation preserves the fixed conversion cost");
         click(player, pos, drill, stack("stone_crank"));
-        check(SoulTools.state(drill).motor == Catalog.Motor.STONE && SoulTools.balance(player) == 0,
+        check(SoulTools.state(drill).motor == Catalog.Motor.STONE && SoulTools.balance(player) == 3,
                 "motor swap preserves the paid part until extraction");
-        ItemStack removedMotor = takeReservedPart(player, "soul_motor", 4);
+        ItemStack removedMotor = takeReservedPart(player, "soul_motor", 1);
         level.setBlockAndUpdate(pos, extractor);
         click(player, pos, removedMotor, ItemStack.EMPTY);
         check(SoulTools.balance(player) == 4 && starCount(player) == stars + 64,
@@ -399,6 +428,20 @@ final class SelfTest {
         check(SoulTools.balance(player) == 4 && starCount(player) == stars + 68,
                 "extractor recovers the upgrade quarter and four stars");
         takeFromInventory(player, item -> item.is(Platform.item("speed_netherite")));
+
+        // Previously converted one-soul motors retain their original payment and work with every frame.
+        SoulTools.setBalance(player, 0);
+        level.setBlockAndUpdate(pos, bench);
+        click(player, pos, drill, legacyMotor);
+        check(legacyMotor.isEmpty() && SoulTools.state(drill).motorCredit == 4 && SoulTools.balance(player) == 0,
+                "legacy Soul motor remains universal and installs with no available souls");
+        click(player, pos, drill, stack("stone_crank"));
+        ItemStack legacyReturned = takeReservedPart(player, "soul_motor", 4);
+        int legacyStars = starCount(player);
+        level.setBlockAndUpdate(pos, extractor);
+        click(player, pos, legacyReturned, ItemStack.EMPTY);
+        check(SoulTools.balance(player) == 4 && starCount(player) == legacyStars + 16,
+                "legacy motor refunds its original recorded payment");
     }
 
     private static void verifyUpgradeRework(ServerPlayer player, ServerLevel level, BlockPos pos) {

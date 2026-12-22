@@ -10,7 +10,7 @@ Segure o equipamento, agache e clique com o botão direito. Use carvão mineral 
 | Ouro | Até 64 usos por carvão, limitado ao espaço disponível | 32 | Um uso por tick. |
 | Diamante | Até 512 usos por 1.000 mB de lava | 2.048 | Um uso por segundo. |
 | Netherite | Até 512 usos por 1.000 mB de lava | 8.192 | Um uso a cada 5 ticks. |
-| Alma | Usos ilimitados | Ilimitado | Consome alma na criação. Pode ser instalado na bancada de diamante ou netherite. |
+| Alma | Usos ilimitados | Ilimitado | Consome alma na criação. Funciona com todas as carcaças e pode ser instalado na bancada de diamante ou netherite. |
 
 ## Recarregar a armadura de alguém
 

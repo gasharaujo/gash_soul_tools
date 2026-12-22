@@ -1,13 +1,13 @@
 # Gash's Soul Tools
 
-Mod de ferramentas, armas e armaduras modulares criado por **Gasharaujo**. A versão 1.2.0 suporta Forge 1.20.1 e NeoForge 1.21.1, 26.1.2 e 26.3.
+Mod de ferramentas, armas e armaduras modulares criado por **Gasharaujo**. A versão 1.2.1 suporta Forge 1.20.1 e NeoForge 1.21.1, 26.1.2 e 26.3.
 
 ## Como usar
 
 1. Faça uma Bancada de Almas de madeira. Agache e clique nela com a carcaça na mão principal e o motor na mão secundária para montar o equipamento.
 2. Com o equipamento na mão principal, repita o gesto com uma câmara, um motor ou um upgrade na mão secundária. Com a mão secundária vazia, retire primeiro o último upgrade instalado e depois a câmara.
 3. Para recarregar, agache e clique com o equipamento no ar. As manivelas giram sem combustível. Os motores de ferro e ouro usam carvão mineral ou vegetal do inventário. Os motores de diamante e netherite usam uma fonte de lava, um balde de lava ou 1.000 mB de lava de um tanque no inventário. O motor de alma tem usos ilimitados.
-4. Nas bancadas de diamante ou netherite, converta carcaças e motores de netherite com 16 estrelas. A criação cobra ¼ de alma para armadura ou uma alma para armas e ferramentas. Para criar o motor de arma ou ferramenta, segure as estrelas na mão principal e o motor na secundária. Uma câmara de alma custa uma alma e 16 estrelas e admite upgrades ilimitados. Para converter um upgrade, use a versão de netherite, básica ou o tipo de dano e quatro estrelas na bancada. O custo é de ¼ de alma.
+4. Nas bancadas de diamante ou netherite, converta carcaças e motores de netherite com 16 estrelas. Carcaças de armadura custam ¼ de alma e carcaças de armas ou ferramentas custam uma alma. O Motor Soul é universal e custa ¼ de alma e 16 estrelas, em qualquer ordem das mãos. Uma câmara de alma custa uma alma e 16 estrelas e admite upgrades ilimitados. Para converter um upgrade, use a versão de netherite, básica ou o tipo de dano e quatro estrelas na bancada. O custo é de ¼ de alma.
 5. Agache e clique no Extrator de Almas com o equipamento montado ou a peça solta na mão principal e a outra vazia. O extrator devolve as almas e estrelas do Nether registradas, além da peça de base usada na conversão.
 
 O jogador recebe uma alma ao iniciar. A primeira vitória contra o Dragão do End e contra o Wither rende uma alma por chefe. Cada tipo de chefe de mod identificado por tag rende ¼ de alma uma vez por jogador. Um pacote de dados pode acrescentar chefes à tag de entidade `#soultech:bosses`. A opção `startingSoulQuarters` configura o saldo inicial em quartos de alma. Uma peça de alma em ferramenta ou arma custa quatro quartos e uma peça de alma em armadura custa um quarto. Cada upgrade de alma custa um quarto. A câmara de alma custa quatro quartos. O equipamento com alma fica vinculado ao jogador que a investiu para fins de recarga, alteração e reembolso.
@@ -34,6 +34,10 @@ A bancada troca carcaça, motor ou câmara e devolve a peça anterior. Para mexe
 ## Addons
 
 Pacotes de dados podem adicionar novos upgrades, tiers de upgrades, carcaças, motores e câmaras. Mods Java podem adicionar efeitos personalizados pela API `AddonRegistry`. Consulte [ADDONS.md](ADDONS.md) para os formatos de dados e receitas.
+
+## Novidades da versão 1.2.1
+
+- Motor Soul universal com custo fixo de ¼ de alma e 16 estrelas. Motores anteriormente convertidos preservam o pagamento registrado.
 
 ## Novidades da versão 1.2.0
 

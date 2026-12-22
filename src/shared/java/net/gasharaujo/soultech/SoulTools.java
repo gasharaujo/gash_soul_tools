@@ -129,9 +129,8 @@ public final class SoulTools {
         return false;
     }
 
-    private static int conversionCost(String partId, int motorCost) {
-        if (partId.equals(Catalog.Motor.SOUL.id)) return motorCost;
-        if (Catalog.soulUpgrade(partId)) return 1;
+    private static int conversionCost(String partId) {
+        if (partId.equals(Catalog.Motor.SOUL.id) || Catalog.soulUpgrade(partId)) return 1;
         if (partId.equals("soul_chamber")) return Catalog.SOUL;
         if (!partId.endsWith("_frame")) return 0;
         Catalog.Gear gear = Catalog.gear(partId.substring(0, partId.length() - "_frame".length()));
@@ -149,11 +148,10 @@ public final class SoulTools {
         String id = id(part);
         var data = Platform.data(part);
         if (Platform.string(data, RESERVED_OWNER).isEmpty()) return 0;
-        int motorCost = Platform.integer(data, RESERVED_QUARTERS) == Catalog.SOUL ? Catalog.SOUL : 1;
-        if (id.contains(":") && Platform.integer(data, RESERVED_QUARTERS) > 0) return motorCost;
-        if (conversionCost(id, 1) == 0) return 0;
-        if (Catalog.soulUpgrade(id)) return motorCost;
-        return conversionCost(id, motorCost);
+        int recordedCredit = Platform.integer(data, RESERVED_QUARTERS) == Catalog.SOUL ? Catalog.SOUL : 1;
+        if (id.contains(":") && Platform.integer(data, RESERVED_QUARTERS) > 0) return recordedCredit;
+        if (id.equals(Catalog.Motor.SOUL.id) || Catalog.soulUpgrade(id)) return recordedCredit;
+        return conversionCost(id);
     }
 
     public static int reservedStars(ItemStack part) {
@@ -195,12 +193,6 @@ public final class SoulTools {
         }
         message(player, "bound");
         return -1;
-    }
-
-    private static boolean motorFits(Player player, Catalog.Gear gear, int motorCredit) {
-        if (motorCredit != 1 || gear.armor()) return true;
-        message(player, "armor_motor");
-        return false;
     }
 
     private static void updateOwner(Player player, GearState state) {
@@ -268,8 +260,8 @@ public final class SoulTools {
         }
         if (bench >= 3) {
             if (main.is(Items.NETHER_STAR) && off.is(Platform.item("netherite_motor"))
-                    && convert(player, off, main, Catalog.SOUL)) return true;
-            if (convert(player, main, off, 1)) return true;
+                    && convert(player, off, main)) return true;
+            if (convert(player, main, off)) return true;
         }
         int tier = switch (bench) { case 0 -> 0; case 1 -> 1; case 2 -> 2; case 3 -> 4; default -> 6; };
         if ((partTier(off) > tier && !(bench >= 3 && motor(off) == Catalog.Motor.SOUL))
@@ -306,7 +298,7 @@ public final class SoulTools {
         return upgrade == null ? 0 : upgrade.soul() ? 0 : upgrade.tier();
     }
 
-    private static boolean convert(Player player, ItemStack sourceStack, ItemStack stars, int motorCost) {
+    private static boolean convert(Player player, ItemStack sourceStack, ItemStack stars) {
         String source = id(sourceStack);
         String result = switch (source) {
             case "netherite_motor" -> "soul_motor";
@@ -317,7 +309,7 @@ public final class SoulTools {
         if (result.isEmpty()) return false;
         int starCost = Catalog.soulUpgrade(result) ? STARS_PER_UPGRADE : STARS_PER_CONVERSION;
         if (!stars.is(Items.NETHER_STAR) || stars.getCount() < starCost) return false;
-        int cost = conversionCost(result, motorCost);
+        int cost = conversionCost(result);
         if (!changeBalance(player, cost)) return true;
         String filter = Platform.string(Platform.data(sourceStack), TRASH_FILTER);
         var samples = Platform.compound(Platform.data(sourceStack), UpgradeItem.SAMPLES).copy();
@@ -331,7 +323,7 @@ public final class SoulTools {
                                  Catalog.Gear gear, Catalog.Motor motor) {
         int prepaidFrame = reservation(player, frame);
         int prepaidMotor = reservation(player, motorItem);
-        if (prepaidFrame < 0 || prepaidMotor < 0 || !motorFits(player, gear, prepaidMotor)) return;
+        if (prepaidFrame < 0 || prepaidMotor < 0) return;
 
         GearState state = new GearState();
         state.gear = gear;
@@ -383,7 +375,7 @@ public final class SoulTools {
         int motorCredit = motor == Catalog.Motor.SOUL ? reservedSoul(off) : 0;
         if (motor != Catalog.Motor.NONE && (motor != state.motor
                 || motorCredit != state.motorCredit || !variant(off, "motor").equals(state.motorVariant))) {
-            replaceMotor(player, tool, off, gear, state, motor);
+            replaceMotor(player, tool, off, state, motor);
             return;
         }
         var addonChamber = addonPart(off, "chamber");
@@ -436,7 +428,7 @@ public final class SoulTools {
             return;
         }
         int prepaid = reservation(player, off);
-        if (prepaid < 0 || !motorFits(player, replacement, state.motorCredit)) return;
+        if (prepaid < 0) return;
         ItemStack returned = paidPart(state.frameId(), player.getStringUUID(), state.frameCredit, state.convertedFrame);
         state.gear = replacement;
         state.frameVariant = variant(off, "frame");
@@ -449,10 +441,10 @@ public final class SoulTools {
         ejectSoulUpgrades(player, tool, state);
     }
 
-    private static void replaceMotor(Player player, ItemStack tool, ItemStack off, Catalog.Gear gear,
+    private static void replaceMotor(Player player, ItemStack tool, ItemStack off,
                                      GearState state, Catalog.Motor replacement) {
         int prepaid = reservation(player, off);
-        if (prepaid < 0 || !motorFits(player, gear, prepaid)) return;
+        if (prepaid < 0) return;
         Catalog.Motor previous = state.motor;
         ItemStack returned = previous == Catalog.Motor.NONE ? ItemStack.EMPTY
                 : paidPart(state.motorId(), player.getStringUUID(), state.motorCredit, state.convertedMotorCost > 0);
