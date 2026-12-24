@@ -1,6 +1,7 @@
 package net.gasharaujo.soultech.mixin;
 
 import net.gasharaujo.soultech.SoulTools;
+import net.gasharaujo.soultech.compat.IntegrationPlugin;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
@@ -17,28 +18,32 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Pseudo
 @Mixin(targets = "com.mowmaster.bibliomania.Blocks.MobBook.MobBookActions", remap = false)
 abstract class BibliomaniaWeaponMixin {
-    @Inject(method = "isKillWeapon", at = @At("HEAD"), cancellable = true, require = 0, remap = false)
+    @Inject(method = "isKillWeapon", at = @At("HEAD"), cancellable = true, require = 1, remap = false)
     private static void soultech$recognize(ItemStack stack, CallbackInfoReturnable<Boolean> callback) {
+        if (IntegrationPlugin.failed("bibliomania")) return;
         if (SoulTools.assembled(stack)) callback.setReturnValue(SoulTools.bookWeapon(stack));
     }
 
-    @Inject(method = "killOne", at = @At("HEAD"), cancellable = true, require = 0, remap = false)
+    @Inject(method = "killOne", at = @At("HEAD"), cancellable = true, require = 1, remap = false)
     private static void soultech$begin(ServerLevel level, Entity entity, boolean hurt, DamageSource source,
-            Player player, Vec3 position, boolean redirect, CallbackInfoReturnable<Boolean> callback) {
+            Player player, Vec3 position, boolean redirect@COLLECTED@, CallbackInfoReturnable<Boolean> callback) {
+        if (IntegrationPlugin.failed("bibliomania")) return;
         if (!SoulTools.assembled(player.getMainHandItem())) return;
         if (!SoulTools.bookWeapon(player.getMainHandItem())) callback.setReturnValue(false);
         else SoulTools.beginBookKill(player);
     }
 
-    @ModifyVariable(method = "killOne", at = @At("HEAD"), argsOnly = true, ordinal = 0, require = 0, remap = false)
+    @ModifyVariable(method = "killOne", at = @At("HEAD"), argsOnly = true, ordinal = 0, require = 1, remap = false)
     private static DamageSource soultech$damageType(DamageSource original, ServerLevel level, Entity entity,
-            boolean hurt, DamageSource source, Player player, Vec3 position, boolean redirect) {
+            boolean hurt, DamageSource source, Player player, Vec3 position, boolean redirect@COLLECTED@) {
+        if (IntegrationPlugin.failed("bibliomania")) return original;
         return SoulTools.bookDamageSource(player, original);
     }
 
-    @Inject(method = "killOne", at = @At("RETURN"), require = 0, remap = false)
+    @Inject(method = "killOne", at = @At("RETURN"), require = 1, remap = false)
     private static void soultech$consume(ServerLevel level, Entity entity, boolean hurt, DamageSource source,
-            Player player, Vec3 position, boolean redirect, CallbackInfoReturnable<Boolean> callback) {
+            Player player, Vec3 position, boolean redirect@COLLECTED@, CallbackInfoReturnable<Boolean> callback) {
+        if (IntegrationPlugin.failed("bibliomania")) return;
         if (callback.getReturnValue() && SoulTools.assembled(player.getMainHandItem())) SoulTools.weaponHit(player);
     }
 }

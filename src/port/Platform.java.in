@@ -1,5 +1,7 @@
 package net.gasharaujo.soultech;
 
+import net.gasharaujo.soultech.compat.IntegrationPlugin;
+
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -210,7 +212,7 @@ public final class Platform {
     }
 
     static boolean client(Level level) { return @IS_CLIENT@; }
-    static boolean betterCombatLoaded() { return @FML@.ModList.get().isLoaded("bettercombat"); }
+    static boolean betterCombatLoaded() { return !IntegrationPlugin.failed("bettercombat") && @FML@.ModList.get().isLoaded("bettercombat"); }
     static boolean stackUpgrades() { return STACK_UPGRADES.get(); }
     static double maxUpgradeHealth() { return MAX_UPGRADE_HEALTH.get(); }
     static double maxEvasion() { return MAX_EVASION.get(); }
@@ -306,7 +308,7 @@ public final class Platform {
     private static void integrations(@FML@.event.lifecycle.InterModEnqueueEvent event) {
         var mods = @FML@.ModList.get();
         if (mods.isLoaded("theoneprobe")) WorkstationProbe.register();
-        if (mods.isLoaded("bibliomania") && mods.isLoaded("mowlib")) ReadingGlasses.register();
+        if (!IntegrationPlugin.failed("bibliomania") && mods.isLoaded("bibliomania") && mods.isLoaded("mowlib")) ReadingGlasses.register();
         if (mods.isLoaded("ad_astra")) UpgradePlatform.adAstra();
     }
 
@@ -404,12 +406,31 @@ public final class Platform {
         @TICK_HANDLER@
     }
 
-    private static void login(PlayerEvent.PlayerLoggedInEvent event) { SoulTools.login(event.getEntity()); }
+    private static void login(PlayerEvent.PlayerLoggedInEvent event) {
+        var player = event.getEntity();
+        SoulTools.login(player);
+        if (!(player instanceof ServerPlayer server)) return;
+        var mods = @FML@.ModList.get();
+        for (String id : IntegrationPlugin.failures()) {
+            mods.getModContainerById(id).ifPresent(mod -> {
+                var data = server.getPersistentData();
+                String key = "soultech_warned_" + id;
+                if (data.contains(key)) return;
+                server.sendSystemMessage(net.minecraft.network.chat.Component.literal(
+                        "[Gash Soul Tools] Integration with " + mod.getModInfo().getDisplayName() + " not loaded"));
+                data.putBoolean(key, true);
+            });
+        }
+    }
     private static void respawn(PlayerEvent.PlayerRespawnEvent event) { SoulTools.login(event.getEntity()); }
     private static void clonePlayer(PlayerEvent.Clone event) {
         var original = event.getOriginal().getPersistentData();
         var data = event.getEntity().getPersistentData();
         BossRewards.copyHistory(original, data);
+        for (String id : IntegrationPlugin.failures()) {
+            String key = "soultech_warned_" + id;
+            if (original.contains(key)) data.putBoolean(key, true);
+        }
         if (original.contains(SoulTools.ACCOUNT)) {
             data.putBoolean(SoulTools.ACCOUNT, true);
             data.putInt(SoulTools.BALANCE, integer(original, SoulTools.BALANCE));
