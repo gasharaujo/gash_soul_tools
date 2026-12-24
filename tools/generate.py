@@ -23,8 +23,10 @@ TAB = "net.minecraft.world.item.CreativeModeTabs.TOOLS_AND_UTILITIES"
 SUCCESS = "net.minecraft.world.InteractionResult.SUCCESS"
 
 def java(template, values):
-    source = ROOT / "src/port" / (template + ".java.in")
+    name = "BibliomaniaWeaponMixin" if template == "BibliomaniaLegacyMixin" else template
+    source = ROOT / "src/port" / (name + ".java.in")
     result = re.sub(r"@([A-Z_]+)@", lambda match: values[match[1]], source.read_text(encoding="utf-8"))
+    result = result.replace("class " + name, "class " + template)
     folder = OUT / "java/net/gasharaujo/soultech"
     folder.mkdir(parents=True, exist_ok=True)
     (folder / (template + ".java")).write_text(result, encoding="utf-8")
