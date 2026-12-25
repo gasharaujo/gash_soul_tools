@@ -25,7 +25,7 @@ def generate_dynamic_data(root, out, port, java, shared):
     write("soultech.mixins.json", {
         "required": True, "plugin": "net.gasharaujo.soultech.compat.IntegrationPlugin", "minVersion": "0.8", "package": "net.gasharaujo.soultech.mixin",
         "compatibilityLevel": "JAVA_17" if forge else "JAVA_21",
-        "mixins": ["BibliomaniaWeaponMixin", "BibliomaniaLegacyMixin", "BibliomaniaEssenceMixin", "BetterCombatMixin", "SavedEquipmentMixin", "UpgradePlayerMixin", "UpgradeStepMixin"] + (["LootingMixin"] if not modern and not forge else []) + (["ChestLootMixin"] if not forge else []) + (["GildedMixin"] if modern else ["UpgradeFlightMixin"]),
+        "mixins": ["BibliomaniaWeaponMixin", "BibliomaniaLegacyMixin", "BibliomaniaEssenceMixin", "BetterCombatMixin", "SavedEquipmentMixin", "UpgradePlayerMixin", "PhaseMovementMixin", "UpgradeStepMixin"] + (["LootingMixin"] if not modern and not forge else []) + (["ChestLootMixin"] if not forge else []) + (["GildedMixin"] if modern else ["UpgradeFlightMixin"]),
         "client": ["CombatModelMixin"] if modern else ["EquipmentLayerMixin", "CombatModelMixin", "HammerHeldMixin"],
         "injectors": {"defaultRequire": 1},
     })
@@ -38,6 +38,9 @@ def generate_dynamic_data(root, out, port, java, shared):
     if forge:
         methods += ['"m_7300_' + load_desc + '"']
     java("SavedEquipmentMixin", shared | {"LOAD": ", ".join(methods)})
+    java("PhaseMovementMixin", {
+        "MOVE_METHOD": '{"move", "m_6478_"}' if forge else '"move"',
+    })
     java("UpgradePlayerMixin", {
         "ATTACK_METHOD": '{"getAttackStrengthScale(F)F", "m_36403_(F)F"}' if forge else '"getAttackStrengthScale(F)F"',
         "REQUIRE": '0' if forge else '1',

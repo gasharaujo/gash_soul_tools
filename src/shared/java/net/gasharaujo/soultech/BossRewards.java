@@ -26,7 +26,8 @@ final class BossRewards {
     }
 
     private static boolean isBoss(EntityType<?> type, String namespace, String id) {
-        if (id.equals("minecraft:ender_dragon") || id.equals("minecraft:wither")) return true;
+        if (id.equals("minecraft:ender_dragon") || id.equals("minecraft:wither")
+                || id.equals("minecraft:warden") || id.equals("minecraft:elder_guardian")) return true;
         var holder = BuiltInRegistries.ENTITY_TYPE.wrapAsHolder(type);
         return holder.is(COMMON_BOSSES) || holder.is(FORGE_BOSSES) || holder.is(EXTRA_BOSSES)
                 || (!namespace.equals("minecraft") && holder.is(Platform.bossTag(namespace)));

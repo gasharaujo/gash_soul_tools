@@ -46,9 +46,9 @@ public final class UpgradeLoot {
     }
 
     static int fortuneLevel(GearState state) {
-        if (state.soul("multiply")) return 255;
+        if (state.soul("multiply") || (state.soul("fortune") && state.motor == Catalog.Motor.SOUL)) return 255;
         int level = (int) state.amount("fortune", 1) * (state.gear != null && state.gear.soul() ? 2 : 1);
-        if (state.soul("fortune") && state.motor != Catalog.Motor.SOUL) {
+        if (state.soul("fortune")) {
             int drained = (int) (state.charge / 2.0 * state.parameter("fortune", "cost_fraction", .5));
             level += (int) (drained / Math.max(1, state.parameter("fortune", "uses_per_level", 50)));
         }

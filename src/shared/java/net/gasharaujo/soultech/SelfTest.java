@@ -143,6 +143,18 @@ final class SelfTest {
         var frame = stack("iron_drill_frame");
         click(player, pos, frame, stack("wooden_crank"));
         check(!frame.isEmpty(), "wood workbench rejects iron part");
+        var drill = SoulTools.make(Catalog.gear("soul_drill"), Catalog.Motor.SOUL);
+        var drillState = SoulTools.state(drill);
+        drillState.upgrades.add("fortune_soul");
+        SoulTools.save(drill, drillState);
+        check(UpgradeLoot.fortuneLevel(SoulTools.state(drill)) == 255, "infinite motor gives Soul Fortune 255");
+        boolean extraDiamonds = false;
+        for (int i = 0; i < 8 && !extraDiamonds; i++) {
+            var ore = UpgradeLoot.block(level, pos, Blocks.DIAMOND_ORE.defaultBlockState(), null, player, drill,
+                    new ArrayList<>(List.of(new ItemStack(Items.DIAMOND))));
+            extraDiamonds = ore.stream().mapToInt(ItemStack::getCount).sum() > 1;
+        }
+        check(extraDiamonds, "Soul Fortune increases diamond ore drops");
         state.upgrades.add("multiply_soul");
         check(UpgradeLoot.fortuneLevel(state) == 255, "Soul Multiply sets maximum Fortune");
         SoulTools.save(tool, state);
@@ -158,6 +170,16 @@ final class SelfTest {
         check(multipliedOre, "Soul Multiply affects real Fortune loot tables");
         var weapon = SoulTools.make(Catalog.gear("diamond_claws"), Catalog.Motor.DIAMOND);
         var weaponState = SoulTools.state(weapon);
+        var infinite = SoulTools.make(Catalog.gear("soul_claws"), Catalog.Motor.SOUL);
+        var infiniteState = SoulTools.state(infinite);
+        check(UpgradeLoot.fortuneLevel(infiniteState) == 0, "Soul motor alone grants no Fortune");
+        infiniteState.upgrades.add("fortune_soul");
+        SoulTools.save(infinite, infiniteState);
+        player.setItemInHand(InteractionHand.MAIN_HAND, infinite);
+        player.setItemInHand(InteractionHand.OFF_HAND, ItemStack.EMPTY);
+        UpgradeLoot.resetLooting(player);
+        check(UpgradeLoot.looting(player) == 255, "infinite motor gives Soul Looting 255");
+        UpgradeLoot.resetLooting(player);
         weaponState.charge = 100;
         weaponState.upgrades.add("multiply_soul");
         SoulTools.save(weapon, weaponState);
@@ -295,6 +317,14 @@ final class SelfTest {
         TestPlayer.defeat(level, other, "wither");
         BossRewards.award(other, fixture, name);
         check(SoulTools.balance(other) == initial + 9, "respawn keeps the balance and both kinds of boss records");
+
+        for (String id : List.of("warden", "elder_guardian")) {
+            int before = SoulTools.balance(other);
+            TestPlayer.defeat(level, other, id);
+            check(SoulTools.balance(other) == before + Catalog.SOUL, id + " grants a soul");
+            TestPlayer.defeat(level, other, id);
+            check(SoulTools.balance(other) == before + Catalog.SOUL, id + " only pays once");
+        }
 
         for (EntityType<?> type : BuiltInRegistries.ENTITY_TYPE) {
             if (!BuiltInRegistries.ENTITY_TYPE.getKey(type).toString().equals("cataclysm:ignis")) continue;
@@ -514,6 +544,26 @@ final class SelfTest {
         var chest = new ArrayList<>(List.of(new ItemStack(Items.DIAMOND, 3)));
         UpgradeLoot.chest(player, chest);
         check(chest.stream().mapToInt(ItemStack::getCount).sum() == 6, "Soul luck doubles chest loot");
+        state.upgrades.add("phase_soul");
+        SoulTools.save(armor, state);
+        UpgradeEffects.setToggle(player, "phase", true);
+        UpgradeEffects.tick(player);
+        var start = player.position();
+        var wall = pos.above(4);
+        var previous = level.getBlockState(wall);
+        level.setBlockAndUpdate(wall, Blocks.STONE.defaultBlockState());
+        player.setPos(wall.getX() - .5, wall.getY(), wall.getZ() + .5);
+        player.noPhysics = false;
+        var step = new net.minecraft.world.phys.Vec3(2, 0, 0);
+        player.move(net.minecraft.world.entity.MoverType.SELF, step);
+        check(player.getX() > wall.getX() + 1, "Phase crosses a stone wall after vanilla resets noPhysics");
+        UpgradeEffects.setToggle(player, "phase", false);
+        UpgradeEffects.tick(player);
+        player.setPos(wall.getX() - .5, wall.getY(), wall.getZ() + .5);
+        player.move(net.minecraft.world.entity.MoverType.SELF, step);
+        check(player.getX() < wall.getX(), "Phase restores wall collisions when disabled");
+        player.setPos(start.x, start.y, start.z);
+        level.setBlockAndUpdate(wall, previous);
         check(UpgradeEffects.deathProtection(player) && !UpgradeEffects.deathProtection(player)
                 && SoulTools.state(armor).charge == 3072, "death protection spends 512 uses and respects its cooldown");
         player.setItemSlot(EquipmentSlot.CHEST, ItemStack.EMPTY);
