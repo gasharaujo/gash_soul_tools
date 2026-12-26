@@ -1,0 +1,17 @@
+package net.gasharaujo.soultech.mixin;
+
+import net.gasharaujo.soultech.SoulTools;
+import net.minecraft.client.Minecraft;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+
+@Mixin(net.minecraft.client.renderer.LevelRenderer.class)
+public abstract class PhaseTerrainMixin {
+    // Use the spectator terrain visibility check without changing the player's game mode.
+    @ModifyVariable(method = @CULL@, at = @At("HEAD"), argsOnly = true, ordinal = @SPECTATOR@, remap = false)
+    private boolean soultech$terrain(boolean spectator) {
+        var player = Minecraft.getInstance().player;
+        return spectator || (player != null && SoulTools.isPhasing(player));
+    }
+}

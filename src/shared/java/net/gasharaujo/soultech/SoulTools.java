@@ -825,6 +825,11 @@ public final class SoulTools {
         return UpgradeEffects.enabled(player, "phase", false) && UpgradeEffects.hasArmor(player, "phase");
     }
 
+    public static boolean phaseDown(Player player) {
+        // Some client mods clear the sneak input when the player cannot stand up inside a block.
+        return player.isShiftKeyDown() || (Platform.client(player.level()) && Client.phaseDown(player));
+    }
+
     public static boolean instantAttacks(Player player) {
         GearState main = state(player.getMainHandItem());
         if (main.gear == null || main.gear.armor() || main.gear.drill() || !main.powered()) return false;

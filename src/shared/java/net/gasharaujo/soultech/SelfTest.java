@@ -549,6 +549,8 @@ final class SelfTest {
         UpgradeEffects.setToggle(player, "phase", true);
         UpgradeEffects.tick(player);
         var start = player.position();
+        boolean wasSneaking = player.isShiftKeyDown();
+        player.setShiftKeyDown(false);
         var wall = pos.above(4);
         var previous = level.getBlockState(wall);
         var above = level.getBlockState(wall.above());
@@ -566,6 +568,13 @@ final class SelfTest {
         player.setPos(wall.getX() + .5, wall.getY(), wall.getZ() + .5);
         player.move(net.minecraft.world.entity.MoverType.SELF, new net.minecraft.world.phys.Vec3(0, -.08, 0));
         check(player.getY() == wall.getY(), "Phase retains floor collision");
+        player.setShiftKeyDown(true);
+        player.move(net.minecraft.world.entity.MoverType.SELF, new net.minecraft.world.phys.Vec3(0, -.2, 0));
+        player.setShiftKeyDown(false);
+        check(player.getY() < wall.getY() - .15, "Phase descends through stone while sneaking");
+        player.move(net.minecraft.world.entity.MoverType.SELF, new net.minecraft.world.phys.Vec3(0, 1.2, 0));
+        check(player.getY() > wall.getY() + .95, "Phase climbs through stone");
+        player.setPos(wall.getX() + .5, wall.getY(), wall.getZ() + .5);
         for (int i = 0; i < 10; i++) player.move(net.minecraft.world.entity.MoverType.SELF, step);
         check(player.getX() > wall.getX() + 1, "Phase exits the wall");
         UpgradeEffects.setToggle(player, "phase", false);
@@ -576,6 +585,7 @@ final class SelfTest {
         for (int i = 0; i < 10; i++) player.move(net.minecraft.world.entity.MoverType.SELF, step);
         check(player.getX() < wall.getX(), "Phase restores wall collisions when disabled");
         player.setPos(start.x, start.y, start.z);
+        player.setShiftKeyDown(wasSneaking);
         level.setBlockAndUpdate(wall, previous);
         level.setBlockAndUpdate(wall.above(), above);
         level.setBlockAndUpdate(wall.below(), below);

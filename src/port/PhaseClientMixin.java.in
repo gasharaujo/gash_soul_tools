@@ -1,7 +1,10 @@
 package net.gasharaujo.soultech.mixin;
 
 import net.gasharaujo.soultech.SoulTools;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.phys.Vec3;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -9,6 +12,24 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(LocalPlayer.class)
 public abstract class PhaseClientMixin {
+    @ModifyVariable(method = @MOVE@, at = @At("HEAD"), argsOnly = true, remap = false)
+    private Vec3 soultech$verticalPhase(Vec3 motion) {
+        LocalPlayer player = (LocalPlayer) (Object) this;
+        if (!SoulTools.isPhasing(player) || player.isPassenger()) return motion;
+
+        // A ceiling within reach or a wall around the player allows climbing, but open air does not.
+        var options = Minecraft.getInstance().options;
+        boolean down = SoulTools.phaseDown(player);
+        boolean up = options.keyJump.isDown();
+        if (up == down) return motion;
+        var bounds = player.getBoundingBox().deflate(.001).expandTowards(0, .25, 0);
+        boolean touchingBlock = player.level().getBlockCollisions(player, bounds).iterator().hasNext();
+        if (!touchingBlock && !(down && player.onGround())) return motion;
+
+        player.setDeltaMovement(player.getDeltaMovement().multiply(1, 0, 1));
+        return new Vec3(motion.x, up ? .2 : -.2, motion.z);
+    }
+
     @Inject(method = @PUSH_OUT@, at = @At("HEAD"), cancellable = true, remap = false)
     private void soultech$stayInside(double x, double z, CallbackInfo callback) {
         if (SoulTools.isPhasing((LocalPlayer) (Object) this)) callback.cancel();

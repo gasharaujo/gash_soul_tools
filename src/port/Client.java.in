@@ -34,6 +34,11 @@ final class Client {
         }
     }
 
+    static boolean phaseDown(net.minecraft.world.entity.player.Player player) {
+        var client = Minecraft.getInstance();
+        return client.player == player && client.options.keyShift.isDown();
+    }
+
     private static void upgradeTick(@CLIENT_TICK@ event) {
         @CLIENT_TICK_CHECK@
         Minecraft client = Minecraft.getInstance();
