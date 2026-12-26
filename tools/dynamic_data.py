@@ -26,7 +26,7 @@ def generate_dynamic_data(root, out, port, java, shared):
         "required": True, "plugin": "net.gasharaujo.soultech.compat.IntegrationPlugin", "minVersion": "0.8", "package": "net.gasharaujo.soultech.mixin",
         "compatibilityLevel": "JAVA_17" if forge else "JAVA_21",
         "mixins": ["BibliomaniaWeaponMixin", "BibliomaniaLegacyMixin", "BibliomaniaEssenceMixin", "BetterCombatMixin", "SavedEquipmentMixin", "UpgradePlayerMixin", "PhaseMovementMixin", "PhaseServerMixin", "UpgradeStepMixin"] + (["LootingMixin"] if not modern and not forge else []) + (["ChestLootMixin"] if not forge else []) + (["GildedMixin"] if modern else ["UpgradeFlightMixin"]),
-        "client": ["PhaseClientMixin", "CombatModelMixin"] + ([] if modern else ["EquipmentLayerMixin", "HammerHeldMixin"]),
+        "client": ["PhaseClientMixin", "PhaseOverlayMixin", "PhaseCameraMixin" if port.endswith("26.3") else "PhaseTerrainMixin", "CombatModelMixin"] + ([] if modern else ["EquipmentLayerMixin", "HammerHeldMixin"]),
         "injectors": {"defaultRequire": 1},
     })
     java("BibliomaniaWeaponMixin", shared | {"COLLECTED": ", @org.spongepowered.asm.mixin.injection.Coerce Object collected"})
@@ -43,8 +43,21 @@ def generate_dynamic_data(root, out, port, java, shared):
         "IN_WALL": '{"isInWall", "m_5830_"}' if forge else '"isInWall"',
     })
     java("PhaseClientMixin", {
+        "MOVE": '{"move", "m_6478_"}' if forge else '"move"',
         "PUSH_OUT": '{"moveTowardsClosestSpace", "m_108704_"}' if forge else '"moveTowardsClosestSpace"',
     })
+    extracted = port.endswith("26.3")
+    java("PhaseOverlayMixin", {
+        "RENDERER": "net.minecraft.client.renderer.extract.LevelExtractor" if extracted else "net.minecraft.client.renderer.ScreenEffectRenderer",
+        "OVERLAY": '"getViewBlockingStateAndPos"' if extracted else '"getOverlayBlock"',
+    })
+    if extracted:
+        java("PhaseCameraMixin", {})
+    else:
+        java("PhaseTerrainMixin", {
+            "CULL": '"cullTerrain"' if modern else ('{"setupRender", "m_194338_"}' if forge else '"setupRender"'),
+            "SPECTATOR": '0' if modern else '1',
+        })
     java("PhaseServerMixin", {
         "NEW_COLLISION": '"isEntityCollidingWithAnythingNew"' if modern else (
             '{"isPlayerCollidingWithAnythingNew", "m_288208_"}' if forge else '"isPlayerCollidingWithAnythingNew"'),

@@ -73,7 +73,7 @@ DETAILS = {
     "lava_immunity": ("Imune ao dano de lava e fogo.", "Immune to lava and fire damage.", "Amplia a visão quando submerso em lava.", "Extends vision while submerged in lava."),
     "radiation_shielding": ("Protege da radiação do Mekanism.", "Protects against Mekanism radiation.", "Remove 10% da dose a cada segundo e consome 10% da carga.", "Removes 10% of radiation per second at the cost of 10% charge."),
     "debuff_remover": ("Remove um efeito negativo por segundo, gastando 32 usos.", "Removes one harmful effect per second for 32 uses.", "Imunidade a efeitos negativos.", "Immune to harmful effects."),
-    "phase": ("Ative por tecla para atravessar blocos. Gasta 5 usos por segundo.", "Toggle to move through blocks, at 5 uses per second.", "Não consome usos.", "Consumes no uses."),
+    "phase": ("Ative para atravessar blocos. Pule para subir dentro da parede e agache para descer. Gasta 5 usos por segundo.", "Toggle to pass through blocks. Jump to climb inside walls and sneak to descend. Costs 5 uses per second.", "Não consome usos.", "Consumes no uses."),
     "death_protection": ("Evita a morte. Custo padrão 512 usos e espera de 30 segundos.", "Prevents death. Default cost: 512 uses, 30-second cooldown.", "Não consome usos e a espera cai para 15 segundos.", "No use cost and a 15-second cooldown."),
     "monk": ("Imune a dano de projéteis.", "Immune to projectile damage.", "Tenta recolher o projétil no inventário.", "Attempts to collect the projectile in your inventory."),
     "health_flat": ("+2 pontos de vida por nível.", "+2 health points per level.", "Também concede absorção que se renova a cada segundo.", "Also grants absorption refreshed each second."),

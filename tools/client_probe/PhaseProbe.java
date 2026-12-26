@@ -71,8 +71,8 @@ public final class PhaseProbe {
                         var pos = player.blockPosition().above(4);
                         var level = player.level();
                         for (int i = -1; i <= 4; i++) {
-                            for (int j = -1; j <= 2; j++) {
-                                var block = j < 0 || (i == 1 && j < 2) ? net.minecraft.world.level.block.Blocks.STONE : net.minecraft.world.level.block.Blocks.AIR;
+                            for (int j = -4; j <= 5; j++) {
+                                var block = j < 0 || i == 1 ? net.minecraft.world.level.block.Blocks.STONE : net.minecraft.world.level.block.Blocks.AIR;
                                 level.setBlockAndUpdate(pos.offset(i, j, 0), block.defaultBlockState());
                             }
                         }
@@ -89,7 +89,7 @@ public final class PhaseProbe {
             if (error != null) throw new AssertionError(error);
             if (stage != 2 || !verified) return;
             var local = client.player;
-            if (++verifiedTicks > 400) throw new AssertionError("phase timeout");
+            if (++verifiedTicks > 600) throw new AssertionError("phase timeout");
             if (!toggled && verifiedTicks > 30 && Math.abs(local.getY() - y) < .01) {
                 var toggle = Class.forName("net.gasharaujo.soultech.BalanceNetwork").getDeclaredMethod("toggle", String.class, boolean.class);
                 toggle.setAccessible(true);
@@ -101,22 +101,47 @@ public final class PhaseProbe {
             var tools = Class.forName("net.gasharaujo.soultech.SoulTools");
             check((boolean) tools.getMethod("isPhasing", net.minecraft.world.entity.player.Player.class).invoke(null, local), "client phase enabled");
             check(!local.getAbilities().flying && !local.getAbilities().mayfly, "no flight");
-            if (verifiedTicks < 30 || (verifiedTicks >= 90 && verifiedTicks < 100)) {
+            if (verifiedTicks < 30 || (verifiedTicks >= 145 && verifiedTicks < 155)) {
                 local.move(net.minecraft.world.entity.MoverType.SELF, new net.minecraft.world.phys.Vec3(.1, 0, 0));
             }
-            if (verifiedTicks >= 30 && verifiedTicks < 90) {
+            if (verifiedTicks >= 30 && verifiedTicks < 145) {
                 check(Math.abs(local.getX() - x - 1) < .04 && Math.abs(local.getZ() - z) < .04, "pushed out " + local.position());
-                check(!local.isInWall() && local.getHealth() >= 20, "suffocation");
+                check(!local.isInWall(), "client suffocation at " + local.position());
+                check(local.getHealth() >= 20, "lost health at " + local.position() + " health=" + local.getHealth());
             }
-            if (verifiedTicks == 75 || verifiedTicks == 110) {
-                boolean exit = verifiedTicks == 110;
+            if (verifiedTicks == 65) {
+                var render = client.gameRenderer.gameRenderState().levelRenderState;
+                check(local.level().getBlockState(local.blockPosition().above()).isSolidRender(), "stone at eye height");
+                check(render.playerRenderState.blockOverlay == null, "no opaque block overlay");
+                check(!render.cameraRenderState.smartCull, "terrain visible inside stone");
+                System.out.println("PHASE_VISIBILITY_PASSED");
+            }
+            if (verifiedTicks == 80) client.options.keyJump.setDown(true);
+            if (verifiedTicks == 110) System.out.println("PHASE_DOWN_Y=" + local.getY());
+            if (verifiedTicks == 90) client.options.keyJump.setDown(false);
+            if (verifiedTicks == 100) client.options.keyShift.setDown(true);
+            if (verifiedTicks == 120) client.options.keyShift.setDown(false);
+            if (verifiedTicks == 135) client.options.keyJump.setDown(true);
+            if (verifiedTicks == 145) client.options.keyJump.setDown(false);
+            if (verifiedTicks == 75 || verifiedTicks == 96 || verifiedTicks == 128 || verifiedTicks == 165) {
+                boolean exit = verifiedTicks == 165;
+                int tick = verifiedTicks;
+                double clientY = local.getY();
                 var uuid = local.getUUID();
                 server.execute(() -> {
                     try {
                         var player = server.getPlayerList().getPlayer(uuid);
                         check(Math.abs(player.getX() - x - (exit ? 2 : 1)) < .05, "server corrected movement " + player.position());
                         check(!player.isInWall() && player.getHealth() >= 20, "server suffocation");
-                        System.out.println("PHASE_" + (exit ? "EXIT" : "INSIDE") + "_PASSED");
+                        if (tick == 96) {
+                            check(clientY > y + 1 && player.getY() > y + 1, "jump climbs through stone " + clientY + " / " + player.getY());
+                            System.out.println("PHASE_ASCENT_PASSED");
+                        } else if (tick == 128) {
+                            check(clientY < y - 1 && player.getY() < y - 1, "sneak descends through stone " + clientY + " / " + player.getY());
+                            System.out.println("PHASE_DESCENT_PASSED");
+                        } else {
+                            System.out.println("PHASE_" + (exit ? "EXIT" : "INSIDE") + "_PASSED");
+                        }
                         if (exit) accepted = true;
                     } catch (Throwable failure) {
                         error = failure;

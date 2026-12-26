@@ -17,10 +17,14 @@ public abstract class PhaseMovementMixin {
     private void soultech$phase(Vec3 motion, CallbackInfoReturnable<Vec3> callback) {
         if (!((Object) this instanceof Player player) || !SoulTools.isPhasing(player)) return;
 
-        // Keep floors and ceilings. Shapes already intersecting the player do not block vertical movement.
-        var box = player.getBoundingBox();
+        // Only intentional descent bypasses the floor. Gravity still lands the player normally.
         double dy = motion.y;
-        if (dy != 0) {
+        // Descending through successive solid layers is controlled movement, not a free fall.
+        if (dy < 0 && !player.level().getBlockState(player.blockPosition()).isAir()) {
+            player.resetFallDistance();
+        }
+        if (dy < 0 && !SoulTools.phaseDown(player)) {
+            var box = player.getBoundingBox();
             var blocks = player.level().getBlockCollisions(player, box.expandTowards(0, dy, 0));
             dy = Shapes.collide(Direction.Axis.Y, box, blocks, dy);
         }
