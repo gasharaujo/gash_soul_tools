@@ -1,0 +1,21 @@
+package net.gasharaujo.soultech.mixin;
+
+import net.gasharaujo.soultech.SoulTools;
+import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.phys.AABB;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+@Mixin(ServerGamePacketListenerImpl.class)
+public abstract class PhaseServerMixin {
+    // The packet handler also checks the destination separately after Entity.move.
+    @Inject(method = @NEW_COLLISION@, at = @At("HEAD"), cancellable = true, remap = false)
+    private void soultech$acceptPhase(LevelReader level, @ENTITY_ARG@AABB oldBox, double x, double y, double z,
+                                      CallbackInfoReturnable<Boolean> callback) {
+        var player = ((ServerGamePacketListenerImpl) (Object) this).player;
+        if (@GUARD@SoulTools.isPhasing(player)) callback.setReturnValue(false);
+    }
+}

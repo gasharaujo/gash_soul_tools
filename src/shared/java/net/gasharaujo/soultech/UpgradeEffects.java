@@ -181,13 +181,11 @@ final class UpgradeEffects {
             else {
                 data.putInt("soultech_toggle_phase", 0);
                 Platform.syncControls(player);
-                phase = false;
             }
         }
-        boolean flying = soul(armor, "flight") || phase;
+        boolean flying = soul(armor, "flight");
         var abilities = player.getAbilities();
         boolean granted = Platform.integer(data, "soultech_granted_flight") == 1;
-        boolean wasPhase = Platform.integer(data, "soultech_phasing") == 1;
         if (flying && !abilities.mayfly) {
             abilities.mayfly = true;
             data.putInt("soultech_granted_flight", 1);
@@ -199,17 +197,6 @@ final class UpgradeEffects {
                 abilities.flying = false;
                 player.onUpdateAbilities();
             }
-        }
-        if (phase) {
-            if (!abilities.flying) {
-                abilities.flying = true;
-                player.onUpdateAbilities();
-            }
-            player.noPhysics = true;
-            data.putInt("soultech_phasing", 1);
-        } else if (wasPhase) {
-            if (!player.isSpectator()) player.noPhysics = false;
-            data.putInt("soultech_phasing", 0);
         }
     }
 

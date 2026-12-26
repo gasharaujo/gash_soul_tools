@@ -25,8 +25,8 @@ def generate_dynamic_data(root, out, port, java, shared):
     write("soultech.mixins.json", {
         "required": True, "plugin": "net.gasharaujo.soultech.compat.IntegrationPlugin", "minVersion": "0.8", "package": "net.gasharaujo.soultech.mixin",
         "compatibilityLevel": "JAVA_17" if forge else "JAVA_21",
-        "mixins": ["BibliomaniaWeaponMixin", "BibliomaniaLegacyMixin", "BibliomaniaEssenceMixin", "BetterCombatMixin", "SavedEquipmentMixin", "UpgradePlayerMixin", "PhaseMovementMixin", "UpgradeStepMixin"] + (["LootingMixin"] if not modern and not forge else []) + (["ChestLootMixin"] if not forge else []) + (["GildedMixin"] if modern else ["UpgradeFlightMixin"]),
-        "client": ["CombatModelMixin"] if modern else ["EquipmentLayerMixin", "CombatModelMixin", "HammerHeldMixin"],
+        "mixins": ["BibliomaniaWeaponMixin", "BibliomaniaLegacyMixin", "BibliomaniaEssenceMixin", "BetterCombatMixin", "SavedEquipmentMixin", "UpgradePlayerMixin", "PhaseMovementMixin", "PhaseServerMixin", "UpgradeStepMixin"] + (["LootingMixin"] if not modern and not forge else []) + (["ChestLootMixin"] if not forge else []) + (["GildedMixin"] if modern else ["UpgradeFlightMixin"]),
+        "client": ["PhaseClientMixin", "CombatModelMixin"] + ([] if modern else ["EquipmentLayerMixin", "HammerHeldMixin"]),
         "injectors": {"defaultRequire": 1},
     })
     java("BibliomaniaWeaponMixin", shared | {"COLLECTED": ", @org.spongepowered.asm.mixin.injection.Coerce Object collected"})
@@ -39,7 +39,17 @@ def generate_dynamic_data(root, out, port, java, shared):
         methods += ['"m_7300_' + load_desc + '"']
     java("SavedEquipmentMixin", shared | {"LOAD": ", ".join(methods)})
     java("PhaseMovementMixin", {
-        "MOVE_METHOD": '{"move", "m_6478_"}' if forge else '"move"',
+        "COLLIDE": '{"collide", "m_20272_"}' if forge else '"collide"',
+        "IN_WALL": '{"isInWall", "m_5830_"}' if forge else '"isInWall"',
+    })
+    java("PhaseClientMixin", {
+        "PUSH_OUT": '{"moveTowardsClosestSpace", "m_108704_"}' if forge else '"moveTowardsClosestSpace"',
+    })
+    java("PhaseServerMixin", {
+        "NEW_COLLISION": '"isEntityCollidingWithAnythingNew"' if modern else (
+            '{"isPlayerCollidingWithAnythingNew", "m_288208_"}' if forge else '"isPlayerCollidingWithAnythingNew"'),
+        "ENTITY_ARG": 'net.minecraft.world.entity.Entity entity, ' if modern else '',
+        "GUARD": 'entity == player && ' if modern else '',
     })
     java("UpgradePlayerMixin", {
         "ATTACK_METHOD": '{"getAttackStrengthScale(F)F", "m_36403_(F)F"}' if forge else '"getAttackStrengthScale(F)F"',
