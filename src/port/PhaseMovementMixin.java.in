@@ -1,18 +1,34 @@
 package net.gasharaujo.soultech.mixin;
 
 import net.gasharaujo.soultech.SoulTools;
+import net.minecraft.core.Direction;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(Entity.class)
 public abstract class PhaseMovementMixin {
-    // Player.tick resets noPhysics to spectator status before processing movement.
-    @Inject(method = @MOVE_METHOD@, at = @At("HEAD"), remap = false)
-    private void soultech$phase(CallbackInfo callback) {
-        if ((Object) this instanceof Player player && SoulTools.isPhasing(player)) player.noPhysics = true;
+    @Inject(method = @COLLIDE@, at = @At("HEAD"), cancellable = true, remap = false)
+    private void soultech$phase(Vec3 motion, CallbackInfoReturnable<Vec3> callback) {
+        if (!((Object) this instanceof Player player) || !SoulTools.isPhasing(player)) return;
+
+        // Keep floors and ceilings. Shapes already intersecting the player do not block vertical movement.
+        var box = player.getBoundingBox();
+        double dy = motion.y;
+        if (dy != 0) {
+            var blocks = player.level().getBlockCollisions(player, box.expandTowards(0, dy, 0));
+            dy = Shapes.collide(Direction.Axis.Y, box, blocks, dy);
+        }
+        callback.setReturnValue(new Vec3(motion.x, dy, motion.z));
+    }
+
+    @Inject(method = @IN_WALL@, at = @At("HEAD"), cancellable = true, remap = false)
+    private void soultech$insideWall(CallbackInfoReturnable<Boolean> callback) {
+        if ((Object) this instanceof Player player && SoulTools.isPhasing(player)) callback.setReturnValue(false);
     }
 }

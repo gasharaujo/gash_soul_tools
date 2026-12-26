@@ -9,7 +9,6 @@ import @BUS@.IEventBus;
 final class Client {
     private static final String[] ICONS = {"empty", "quarter", "half", "three_quarters", "full"};
     private static final java.util.Map<String, KeyMapping> UPGRADE_KEYS = new java.util.LinkedHashMap<>();
-    private static boolean phasing;
     private static int pendingControls = -1;
 
     static void register(IEventBus bus) {
@@ -39,7 +38,7 @@ final class Client {
         @CLIENT_TICK_CHECK@
         Minecraft client = Minecraft.getInstance();
         var player = client.player;
-        if (player == null) { phasing = false; return; }
+        if (player == null) return;
         if (pendingControls >= 0) {
             UpgradeEffects.applyControls(player, pendingControls);
             pendingControls = -1;
@@ -61,10 +60,6 @@ final class Client {
             player.getPersistentData().putInt("soultech_toggle_" + kind, active ? 1 : 0);
             BalanceNetwork.toggle(kind, active);
         }
-        boolean phase = SoulTools.isPhasing(player);
-        if (phase) player.noPhysics = true;
-        else if (phasing && !player.isSpectator()) player.noPhysics = false;
-        phasing = phase;
         if (player.getAbilities().flying && UpgradeEffects.soulArmor(player, "flight")
                 && UpgradeEffects.enabled(player, "flight_drift", true)) {
             boolean moving = client.options.keyUp.isDown() || client.options.keyDown.isDown()
