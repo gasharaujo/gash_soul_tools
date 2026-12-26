@@ -61,7 +61,7 @@ final class Client {
             player.getPersistentData().putInt("soultech_toggle_" + kind, active ? 1 : 0);
             BalanceNetwork.toggle(kind, active);
         }
-        boolean phase = UpgradeEffects.enabled(player, "phase", false) && UpgradeEffects.hasArmor(player, "phase");
+        boolean phase = SoulTools.isPhasing(player);
         if (phase) player.noPhysics = true;
         else if (phasing && !player.isSpectator()) player.noPhysics = false;
         phasing = phase;
