@@ -1,6 +1,6 @@
 # Gash's Soul Tools
 
-Mod de ferramentas, armas e armaduras modulares criado por **Gasharaujo**. A versão 1.2.1 suporta Forge 1.20.1 e NeoForge 1.21.1, 26.1.2 e 26.3.
+Mod de ferramentas, armas e armaduras modulares criado por **Gasharaujo**. A versão 1.3.3 suporta Forge 1.20.1 e NeoForge 1.21.1, 26.1.2 e 26.3.
 
 ## Como usar
 
@@ -12,9 +12,19 @@ Mod de ferramentas, armas e armaduras modulares criado por **Gasharaujo**. A ver
 
 O jogador recebe uma alma ao iniciar. A primeira vitória contra o Dragão do End e contra o Wither rende uma alma por chefe. Cada tipo de chefe de mod identificado por tag rende ¼ de alma uma vez por jogador. Um pacote de dados pode acrescentar chefes à tag de entidade `#soultech:bosses`. A opção `startingSoulQuarters` configura o saldo inicial em quartos de alma. Uma peça de alma em ferramenta ou arma custa quatro quartos e uma peça de alma em armadura custa um quarto. Cada upgrade de alma custa um quarto. A câmara de alma custa quatro quartos. O equipamento com alma fica vinculado ao jogador que a investiu para fins de recarga, alteração e reembolso.
 
+## Mesa de transmog
+
+Cerque uma laje de pedra lisa com oito corantes de uma mesma cor. Clique com o botão direito segurando um equipamento montado para exibi-lo. As três faixas da mesa selecionam carcaça, motor e câmara. Mire na faixa e confira o nome da peça. O botão esquerdo reduz a aparência em um tier e o direito aumenta até o tier instalado. Agache e clique com o botão direito para recuperar o item.
+
+## Controles de upgrades
+
+Em Controles, atribua teclas a Soul Flight, Trash, área e profundidade do Hammer. O Hammer usa a broca na mão principal e alterna entre tamanhos de 3×3 até o máximo disponível. Hammer Soul também permite escolher quantas camadas minerar. A tecla de Soul Flight alterna entre voo criativo e elytra.
+
+No inventário criativo, clique com o botão direito no equipamento carregando um upgrade para instalá-lo. Repita com o cursor vazio para retirar o último upgrade. Consulte no JEI os drops de Decapitação e os drops adicionais da variante Soul.
+
 ## Equipamento e integrações
 
-O ID `soultech:assembled_equipment` é compartilhado pelos equipamentos montados. Cada pilha guarda a carcaça, o motor, a câmara, a carga e os upgrades. Equipamentos salvos com os IDs antigos são convertidos ao carregar o NBT. Encantamentos usam a família vanilla da carcaça, como picareta, machado, espada ou a peça de armadura correspondente.
+O ID `soultech:assembled_equipment` é compartilhado pelos equipamentos montados. Cada pilha guarda a carcaça, o motor, a câmara, a carga e os upgrades. Equipamentos salvos com os IDs antigos são convertidos ao carregar o NBT. Encantamentos usam a família vanilla da carcaça, com picareta para a broca, espada para o martelo e as garras e a peça correspondente para armaduras.
 
 JEI e EMI exibem as combinações da Bancada de Almas, as conversões Soul e os possíveis minérios de Boon of Stone. Em Minecraft 26.x, a integração EMI usa o EMI Port Forward. Jade, WTHIT, The One Probe e os Reading Glasses do Bibliomania exibem instruções da bancada e do extrator quando o mod correspondente está presente. A proteção contra radiação integra o Mekanism e Respiração usa os eventos de oxigênio do Ad Astra quando disponíveis.
 

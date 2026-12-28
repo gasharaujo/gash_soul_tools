@@ -52,6 +52,11 @@ final class TestPlayer {
         return target;
     }
 
+    static void verifyHammer(ServerLevel level, net.minecraft.world.item.ItemStack hammer) {
+        @HAMMER_ENCHANT@
+        if (!weapon || mining) throw new AssertionError("Hammer must take Sharpness and reject Efficiency");
+    }
+
     static void verifyMigration() throws java.io.IOException {
         var old = new net.minecraft.nbt.CompoundTag();
         old.putString("id", "soultech:soul_helmet");

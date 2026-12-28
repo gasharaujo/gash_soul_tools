@@ -36,7 +36,7 @@ final class ItemVisuals {
         if (replacement >= VisualMotion.WORN) return replacement;
 
         GearState state = SoulTools.state(stack);
-        Catalog.Gear frame = state.gear;
+        Catalog.Gear frame = state.visualFrame();
         if (frame == null) return 0;
         int phase = switch (frame.type()) {
             case "drill" -> {
@@ -50,7 +50,7 @@ final class ItemVisuals {
     }
 
     static int mode(GearState state) {
-        int motor = state.motor == Catalog.Motor.NONE ? 0 : state.motor.crank() ? 1 : 2;
+        int motor = state.visualMotor() == Catalog.Motor.NONE ? 0 : state.visualMotor().crank() ? 1 : 2;
         return motor * 2 + (state.chamber > 0 ? 1 : 0);
     }
 
@@ -60,8 +60,8 @@ final class ItemVisuals {
     private static int color(ItemStack stack, int slot) {
         GearState state = SoulTools.state(stack);
         int color = switch (slot) {
-            case 0 -> MOTORS[state.motor.ordinal()];
-            case 1 -> CHAMBERS[state.chamber];
+            case 0 -> MOTORS[state.visualMotor().ordinal()];
+            case 1 -> CHAMBERS[state.visualChamber()];
             default -> {
                 var upgrade = slot < 2 || slot >= state.upgrades.size() + 2
                         ? null : UpgradeCatalog.get(state.upgrades.get(slot - 2));
@@ -116,10 +116,10 @@ final class ItemVisuals {
         Catalog.Gear frame = SoulTools.gear(chest);
         if (frame == null || !frame.type().equals("chestplate")) return null;
         GearState state = SoulTools.state(chest);
-        if (state.motor == Catalog.Motor.NONE) return null;
-        int model = VisualMotion.CRANK + (state.motor.crank()
-                ? (state.motor == Catalog.Motor.WOOD ? 0 : 2) : 8 + state.motor.ordinal());
-        return new Crank(model, state.crankReady, state.motor.crank());
+        if (state.visualMotor() == Catalog.Motor.NONE) return null;
+        int model = VisualMotion.CRANK + (state.visualMotor().crank()
+                ? (state.visualMotor() == Catalog.Motor.WOOD ? 0 : 2) : 8 + state.visualMotor().ordinal());
+        return new Crank(model, state.crankReady, state.visualMotor().crank());
     }
 
     record Crank(int model, long ready, boolean windable) {}

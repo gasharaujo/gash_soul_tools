@@ -736,6 +736,13 @@ public final class SoulTools {
                 ejectSoulUpgrades(player, off, state);
                 if (state.process(level.getGameTime()) | EnergyFuel.recharge(player, off, state)) save(off, state);
             }
+            boolean elytra = !UpgradeEffects.enabled(player, "flight_mode", true);
+            for (EquipmentSlot slot : ARMOR) {
+                ItemStack worn = player.getItemBySlot(slot);
+                if (!assembled(worn)) continue;
+                var state = state(worn);
+                if (state.soul("flight")) Equipment.soulGlider(worn, elytra && state.powered());
+            }
         }
         Platform.updateAttackSpeed(player, attackSpeed(player));
         UpgradeEffects.tick(player);
@@ -812,6 +819,14 @@ public final class SoulTools {
         Catalog.Gear second = gear(off);
         GearState other = state(off);
         boolean dual = gear.claws() && second != null && second.claws() && other.powered();
+        return weaponSpeed(state, dual ? other : null);
+    }
+
+    static double weaponSpeed(GearState state, GearState other) {
+        if (!state.powered()) return 4;
+        var gear = state.gear;
+        boolean dual = other != null;
+        Catalog.Gear second = dual ? other.gear : null;
         if (state.soul("speed") || gear.claws() && gear.soul()
                 || dual && (second.soul() || other.soul("speed"))) return 1024.0;
         var frame = AddonRegistry.part(state.frameVariant);
@@ -860,7 +875,11 @@ public final class SoulTools {
 
     public static double damage(GearState state) {
         var frame = AddonRegistry.part(state.frameVariant);
-        return frame == null ? damage(state.gear) : frame.damage();
+        return (frame == null ? damage(state.gear) : frame.damage()) + damageBonus(state);
+    }
+
+    static double damageBonus(GearState state) {
+        return state.powered() ? state.amount("damage", 2) * (state.soul("damage") ? state.soulValue("damage", 2) : 1) : 0;
     }
 
     public static boolean attack(Player player, net.minecraft.world.entity.Entity target) {
@@ -874,7 +893,7 @@ public final class SoulTools {
         }
         if (Platform.client(player.level())) return false;
         Platform.updateAttackSpeed(player, attackSpeed(player));
-        UpgradePlatform.attribute(player, "weapon_damage", UpgradeEffects.weaponBonus(player), false);
+        UpgradePlatform.attribute(player, "weapon_damage", UpgradeEffects.dualBonus(player), false);
         float strength = player.getAttackStrengthScale(.5f);
         UpgradeEffects.recordAttack(player, strength);
         UpgradeEffects.airSlash(player);

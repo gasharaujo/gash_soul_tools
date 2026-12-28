@@ -9,6 +9,11 @@ final class DrillActivity {
     static final int FINISH_TICKS = 5;
 
     static void click(PlayerInteractEvent.LeftClickBlock event) {
+        if (event.getAction() == PlayerInteractEvent.LeftClickBlock.Action.START
+                && Transmog.interact(event.getEntity(), event.getPos(), net.minecraft.world.InteractionHand.MAIN_HAND, false)) {
+            event.setCanceled(true);
+            return;
+        }
         if (!(event.getEntity() instanceof ServerPlayer player)) return;
         var gear = SoulTools.gear(event.getItemStack());
         if (gear == null || !gear.drill()) return;

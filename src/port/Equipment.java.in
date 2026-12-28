@@ -77,8 +77,7 @@ final class Equipment extends @ITEM_CLASS@ {
         String material = gear.soul() ? "netherite" : gear.material();
         String type = switch (gear.type()) {
             case "drill" -> "pickaxe";
-            case "hammer" -> "axe";
-            case "claws" -> "sword";
+            case "hammer", "claws" -> "sword";
             default -> gear.type();
         };
         return new ItemStack(Platform.vanillaItem(material + "_" + type));
@@ -135,6 +134,10 @@ final class Equipment extends @ITEM_CLASS@ {
 
     static void applyComponents(ItemStack stack, Catalog.Gear gear) {
         @COMPONENTS@
+    }
+
+    static void soulGlider(ItemStack stack, boolean enabled) {
+        @ENABLE_GLIDER@
     }
 
     static void attributes(@API@.event.ItemAttributeModifierEvent event) {

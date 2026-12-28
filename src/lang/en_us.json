@@ -72,5 +72,14 @@
   "message.soultech.health_hud": "Health HUD: %s",
   "health_hud.soultech.vanilla": "Vanilla",
   "health_hud.soultech.numeric": "Numeric bar",
-  "health_hud.soultech.percentage": "Percentage bar"
+  "health_hud.soultech.percentage": "Percentage bar",
+  "key.soultech.flight_mode": "Soul Flight: creative / elytra",
+  "key.soultech.trash": "Toggle Trash",
+  "key.soultech.hammer_radius": "Hammer: area",
+  "key.soultech.hammer_depth": "Hammer: depth",
+  "block.soultech.transmog_table": "Transmog Table",
+  "recipe.soultech.beheading": "Beheading",
+  "transmog.soultech.frame": "Frame",
+  "transmog.soultech.motor": "Motor",
+  "transmog.soultech.chamber": "Chamber"
 }

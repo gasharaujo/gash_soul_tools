@@ -1,0 +1,57 @@
+package net.gasharaujo.soultech.mixin;
+
+import net.gasharaujo.soultech.SoulTools;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.world.inventory.@CLICK_TYPE@;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(CreativeModeInventoryScreen.class)
+abstract class CreativeUpgradeMixin {
+    // Creative inventory handles clicks locally, bypassing the normal secondary-click hooks.
+    @Inject(method = @METHOD@, at = @At("HEAD"), cancellable = true, remap = false)
+    private void soultech$upgrade(Slot slot, int index, int button, @CLICK_TYPE@ action, CallbackInfo ci) {
+        if (slot == null || button != 1 || action != @CLICK_TYPE@.PICKUP) return;
+        var client = Minecraft.getInstance();
+        var player = client.player;
+        if (player == null || client.gameMode == null || !player.isCreative()) return;
+        var cursor = player.containerMenu.getCarried();
+        for (Slot real : player.inventoryMenu.slots) {
+            if (real.container == player.getInventory() && slot.container == player.getInventory()
+                    && slot.getContainerSlot() == real.getContainerSlot() && real.getItem().isEmpty() && SoulTools.assembled(cursor)) {
+                var state = SoulTools.state(cursor);
+                if (!SoulTools.canRemoveUpgrade(player, state)) return;
+                real.set(SoulTools.lastUpgrade(state));
+                SoulTools.removeUpgrade(player, cursor, state);
+                client.gameMode.handleCreativeModeItemAdd(real.getItem(), real.index);
+                ci.cancel();
+                return;
+            }
+            if (real.container != player.getInventory() || real.getItem() != slot.getItem() || real.getItem().isEmpty()) continue;
+            ItemStack gear = real.getItem();
+            if (!SoulTools.assembled(gear) && !SoulTools.assembled(cursor)) return;
+            if (SoulTools.assembled(gear)) {
+                var state = SoulTools.state(gear);
+                if (cursor.isEmpty() && SoulTools.canRemoveUpgrade(player, state)) {
+                    player.containerMenu.setCarried(SoulTools.lastUpgrade(state));
+                    SoulTools.removeUpgrade(player, gear, state);
+                } else if (SoulTools.isUpgrade(cursor) && SoulTools.canInstallUpgrade(player, state, cursor)) {
+                    if (SoulTools.installUpgrade(player, gear, state, cursor)) cursor.shrink(1);
+                } else return;
+            } else {
+                var state = SoulTools.state(cursor);
+                if (!SoulTools.isUpgrade(gear) || !SoulTools.canInstallUpgrade(player, state, gear)) return;
+                if (SoulTools.installUpgrade(player, cursor, state, gear)) gear.shrink(1);
+            }
+            real.setChanged();
+            client.gameMode.handleCreativeModeItemAdd(real.getItem(), real.index);
+            ci.cancel();
+            return;
+        }
+    }
+}

@@ -27,7 +27,9 @@ final class Client {
         KeyMapping healthHud = new KeyMapping("key.soultech.health_hud", com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(), category);
         UPGRADE_KEYS.put("health_hud", healthHud);
         event.register(healthHud);
-        for (String kind : UpgradeEffects.CONTROL_KEYS) {
+        var controls = new java.util.ArrayList<>(UpgradeEffects.CONTROL_KEYS);
+        controls.addAll(java.util.List.of("hammer_radius", "hammer_depth"));
+        for (String kind : controls) {
             KeyMapping key = new KeyMapping("key.soultech." + kind, com.mojang.blaze3d.platform.InputConstants.UNKNOWN.getValue(), category);
             UPGRADE_KEYS.put(kind, key);
             event.register(key);
@@ -44,6 +46,8 @@ final class Client {
         Minecraft client = Minecraft.getInstance();
         var player = client.player;
         if (player == null) return;
+        if (player.tickCount % 5 == 0 && client.hitResult instanceof net.minecraft.world.phys.BlockHitResult hit
+                && player.level().getBlockState(hit.getBlockPos()).is(Platform.block(Transmog.ID))) Transmog.hover(player, hit);
         if (pendingControls >= 0) {
             UpgradeEffects.applyControls(player, pendingControls);
             pendingControls = -1;
@@ -56,7 +60,7 @@ final class Client {
                         Component.translatable("health_hud.soultech." + Platform.healthHud().name().toLowerCase(java.util.Locale.ROOT))));
                 continue;
             }
-            if (kind.equals("boss_checklist")) {
+            if (kind.equals("boss_checklist") || kind.startsWith("hammer_")) {
                 BalanceNetwork.toggle(kind, true);
                 continue;
             }

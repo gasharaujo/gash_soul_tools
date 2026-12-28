@@ -28,9 +28,9 @@ public final class UpgradeLoot {
     private static final Map<Player, LootingCharge> LOOTING = new WeakHashMap<>();
     private record LootingCharge(long time, int bonus) {}
 
-    private static final Map<String, String> HEADS = Map.of("skeleton", "skeleton_skull", "wither_skeleton", "wither_skeleton_skull",
+    static final Map<String, String> HEADS = Map.of("skeleton", "skeleton_skull", "wither_skeleton", "wither_skeleton_skull",
             "zombie", "zombie_head", "creeper", "creeper_head", "piglin", "piglin_head", "ender_dragon", "dragon_head", "player", "player_head");
-    private static final Map<String, String> SPECIAL = Map.ofEntries(Map.entry("ghast", "ghast_tear"), Map.entry("blaze", "blaze_rod"),
+    static final Map<String, String> SPECIAL = Map.ofEntries(Map.entry("ghast", "ghast_tear"), Map.entry("blaze", "blaze_rod"),
             Map.entry("breeze", "breeze_rod"), Map.entry("enderman", "ender_pearl"), Map.entry("slime", "slime_ball"),
             Map.entry("magma_cube", "magma_cream"), Map.entry("shulker", "shulker_shell"), Map.entry("guardian", "prismarine_shard"),
             Map.entry("elder_guardian", "prismarine_crystals"), Map.entry("phantom", "phantom_membrane"));
@@ -291,6 +291,7 @@ public final class UpgradeLoot {
     }
 
     private static void filters(Player player, ItemStack tool, List<ItemStack> drops, boolean usedPowered) {
+        if (!UpgradeEffects.enabled(player, "trash", true)) return;
         List<ItemStack> parts = relevant(player, tool, usedPowered);
         for (ItemStack part : parts) {
             GearState state = SoulTools.state(part);

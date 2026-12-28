@@ -28,10 +28,10 @@ final class SelfTest {
                     .distinct().count() == 1, "one assembled equipment registration");
             check(SoulTools.FRAMES.size() == 37, "registered frames");
             check(AssemblyRecipe.recipes().size() == 37 * 7, "recipe browser combinations");
-            ItemStack axe = SoulTools.make(Catalog.gear("iron_hammer"), Catalog.Motor.IRON);
+            ItemStack hammer = SoulTools.make(Catalog.gear("iron_hammer"), Catalog.Motor.IRON);
             ItemStack helmet = SoulTools.make(Catalog.gear("soul_helmet"), Catalog.Motor.SOUL);
-            check(axe.isEnchantable() && helmet.isEnchantable(), "assembled equipment is enchantable");
-            check(Equipment.enchantmentReference(axe).is(Items.IRON_AXE), "hammer enchantment family");
+            check(hammer.isEnchantable() && helmet.isEnchantable(), "assembled equipment is enchantable");
+            check(Equipment.enchantmentReference(hammer).is(Items.IRON_SWORD), "hammer enchantment family");
             check(Equipment.enchantmentReference(helmet).is(Items.NETHERITE_HELMET), "armor enchantment family");
             TestPlayer.verifyMigration();
 
@@ -41,6 +41,7 @@ final class SelfTest {
                 check(TestPlayer.recipeExists(server, recipe), "loaded recipe " + recipe);
             }
             var level = server.overworld();
+            TestPlayer.verifyHammer(level, hammer);
             ServerPlayer player = TestPlayer.get(level);
             BlockPos pos = new BlockPos(0, level.getSeaLevel() + 10, 0);
             level.setBlockAndUpdate(pos, Platform.block("netherite_soul_workbench").defaultBlockState());
@@ -122,6 +123,7 @@ final class SelfTest {
             check(drops.size() == 2 && drops.get(1).getCount() == 64, "multiply respects stack capacity");
             verifyBossRewards(level, player);
             verifyReleaseChanges(player, level, pos);
+            verifyTransmog(player, level, pos.above(8));
             System.out.println("SOULTECH_SELFTEST_PASSED");
         } catch (Throwable failure) {
             System.err.println("SOULTECH_SELFTEST_FAILED");
@@ -129,6 +131,53 @@ final class SelfTest {
         } finally {
             server.halt(false);
         }
+    }
+
+    private static void verifyTransmog(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        var wing = SoulTools.make(Catalog.gear("diamond_chestplate"), Catalog.Motor.SOUL);
+        var flight = SoulTools.state(wing);
+        flight.upgrades.add("flight_soul");
+        SoulTools.save(wing, flight);
+        var chest = player.getItemBySlot(EquipmentSlot.CHEST);
+        player.setItemSlot(EquipmentSlot.CHEST, wing);
+        UpgradeEffects.tick(player);
+        check(player.getAbilities().mayfly, "Soul Flight defaults to free flight");
+        UpgradeEffects.setToggle(player, "flight_mode", false);
+        SoulTools.tick(player);
+        check(!player.getAbilities().mayfly && UpgradePlatform.canGlide(player.getItemBySlot(EquipmentSlot.CHEST), player), "Soul Flight switches to elytra");
+        UpgradeEffects.setToggle(player, "flight_mode", true);
+        SoulTools.tick(player);
+        check(player.getAbilities().mayfly && !UpgradePlatform.canGlide(player.getItemBySlot(EquipmentSlot.CHEST), player), "Soul Flight restores free flight");
+        player.setItemSlot(EquipmentSlot.CHEST, chest);
+        UpgradeEffects.tick(player);
+
+        var gear = SoulTools.make(Catalog.gear("diamond_hammer"), Catalog.Motor.DIAMOND);
+        var state = SoulTools.state(gear);
+        state.chamber = 4;
+        state.charge = 300;
+        double damage = SoulTools.damage(state);
+        double speed = SoulTools.weaponSpeed(state, null);
+        state.upgrades.addAll(List.of("damage_iron", "speed_iron"));
+        check(SoulTools.damage(state) == damage + 2 && SoulTools.weaponSpeed(state, null) == speed * 2, "weapon item attributes include upgrades");
+        for (int i = 0; i < 3; i++) Transmog.adjust(state, i, -1);
+        SoulTools.save(gear, state);
+        var saved = SoulTools.state(gear);
+        check(saved.visualFrame().tier() == 3 && saved.visualMotor() == Catalog.Motor.GOLD && saved.visualChamber() == 3
+                && saved.gear.tier() == 4 && saved.motor == Catalog.Motor.DIAMOND && saved.chamber == 4
+                && saved.charge == 300 && saved.upgrades.equals(state.upgrades), "transmog changes only appearance");
+        for (int i = 0; i < 3; i++) {
+            Transmog.adjust(saved, i, 1);
+            Transmog.adjust(saved, i, 1);
+        }
+        check(saved.frameSkin == 0 && saved.motorSkin == 0 && saved.chamberSkin == 0, "original tiers cap appearance");
+        var previous = player.getMainHandItem();
+        level.setBlockAndUpdate(pos, Platform.block(Transmog.ID).defaultBlockState());
+        player.setItemInHand(InteractionHand.MAIN_HAND, gear);
+        check(Transmog.interact(player, pos, InteractionHand.MAIN_HAND, true) && player.getMainHandItem().isEmpty()
+                && Transmog.display(level, pos) != null && SoulTools.assembled(Transmog.display(level, pos).getSlot(0).get()), "table stores equipment");
+        level.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+        check(Transmog.display(level, pos) == null, "table releases display on removal");
+        player.setItemInHand(InteractionHand.MAIN_HAND, previous);
     }
 
     private static void verifyReleaseChanges(ServerPlayer player, ServerLevel level, BlockPos pos) {
@@ -710,20 +759,30 @@ final class SelfTest {
         var target = TestPlayer.target(level, "iron_golem", player.getX(), player.getY(), player.getZ() + 3);
         var next = TestPlayer.target(level, "iron_golem", player.getX() + 3, player.getY(), player.getZ() + 3);
         check(SoulTools.attack(player, target) && target.getHealth() < target.getMaxHealth(), "typed Soul attack deals damage");
+        var third = TestPlayer.target(level, "iron_golem", player.getX() + 7, player.getY(), player.getZ() + 3);
+        var outside = TestPlayer.target(level, "iron_golem", player.getX() + 9, player.getY(), player.getZ() + 3);
         float firstHit = target.getHealth();
         UpgradeEffects.tickAttacks(player, level.getGameTime() + 20);
         check(target.getHealth() < firstHit && next.getHealth() < next.getMaxHealth(), "Soul echo repeats damage and chains to matching target");
         target.discard();
+        check(third.getHealth() < third.getMaxHealth() && outside.getHealth() == outside.getMaxHealth(), "echo chains within the original radius only");
         next.discard();
+        third.discard();
+        outside.discard();
 
         state = SoulTools.state(weapon);
         state.upgrades.remove("echo_soul");
         state.upgrades.add("air_slash_soul");
         SoulTools.save(weapon, state);
+        var jump = TestPlayer.target(level, "iron_golem", player.getX() + 3, player.getY(), player.getZ() + 5);
+        var last = TestPlayer.target(level, "iron_golem", player.getX() + 6, player.getY(), player.getZ() + 5);
         var airTarget = TestPlayer.target(level, "iron_golem", player.getX(), player.getY(), player.getZ() + 5);
         check(UpgradeEffects.airSlash(player), "full swing launches an air slash");
         for (int i = 0; i < 8; i++) UpgradeEffects.tickAttacks(player, level.getGameTime() + i);
         check(airTarget.getHealth() < airTarget.getMaxHealth(), "air slash collides with entities and deals damage");
+        check(jump.getHealth() < jump.getMaxHealth() && last.getHealth() < last.getMaxHealth(), "air slash chains more than once");
+        jump.discard();
+        last.discard();
         airTarget.discard();
         player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
     }
@@ -771,6 +830,11 @@ final class SelfTest {
                 new ArrayList<>(List.of(new ItemStack(Items.COBBLESTONE, 2))));
         check(drops.isEmpty() && SoulTools.state(tool).charge == charge + 16, "Soul Trash voids filtered items and restores four uses per item");
 
+        UpgradeEffects.setToggle(player, "trash", false);
+        drops = UpgradeLoot.block(level, pos, Blocks.STONE.defaultBlockState(), null, player, tool,
+                new ArrayList<>(List.of(new ItemStack(Items.COBBLESTONE, 2))));
+        check(!drops.isEmpty(), "Trash toggle keeps filtered items");
+        UpgradeEffects.setToggle(player, "trash", true);
         BlockPos chest = pos.offset(3, 0, 0);
         level.setBlockAndUpdate(chest, Blocks.CHEST.defaultBlockState());
         state = SoulTools.state(tool);
@@ -798,6 +862,18 @@ final class SelfTest {
         for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) level.setBlockAndUpdate(center.offset(x, y, 0), Blocks.STONE.defaultBlockState());
         player.gameMode.destroyBlock(center);
         for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) check(level.getBlockState(center.offset(x, y, 0)).isAir(), "Hammer breaks a 3x3 plane");
+        state = SoulTools.state(tool);
+        state.upgrades.clear();
+        state.upgrades.add("hammer_soul");
+        SoulTools.save(tool, state);
+        UpgradeEffects.setToggle(player, "hammer_radius", true);
+        UpgradeEffects.setToggle(player, "hammer_depth", true);
+        UpgradeEffects.setToggle(player, "hammer_depth", true);
+        for (int d = 0; d < 3; d++) for (int x = -2; x <= 2; x++)
+            level.setBlockAndUpdate(center.offset(x, 0, d), Blocks.STONE.defaultBlockState());
+        player.gameMode.destroyBlock(center);
+        check(level.getBlockState(center.offset(1, 0, 1)).isAir() && !level.getBlockState(center.offset(2, 0, 0)).isAir()
+                && !level.getBlockState(center.offset(0, 0, 2)).isAir(), "Hammer keys independently choose 3x3 and two layers");
         UpgradeEffects.setToggle(player, "silk_touch", true);
     }
 

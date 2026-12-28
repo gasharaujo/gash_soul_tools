@@ -21,12 +21,26 @@ def generate_dynamic_data(root, out, port, java, shared):
                 if i >= 2 or type_ == "drill"]
     generate_guide(root, resources, variants)
     generate_visuals(resources, variants, modern)
+    table = "soultech:block/transmog_table"
+    write("assets/soultech/blockstates/transmog_table.json", {"variants": {"": {"model": table}}})
+    elements = [{"from": [0, 0, 0], "to": [16, 8, 16], "faces": {
+        side: {"texture": "#side", "uv": [0, 0, 16, 8]} for side in ("north", "south", "east", "west")}}]
+    elements[0]["faces"]["down"] = {"texture": "#bottom"}
+    for start, end, key in [(0, 5.5, "frame"), (5.5, 10.5, "motor"), (10.5, 16, "chamber")]:
+        elements.append({"from": [start, 0, 0], "to": [end, 8, 16], "faces": {"up": {"texture": "#" + key}}})
+    write("assets/soultech/models/block/transmog_table.json", {"parent": "minecraft:block/block", "textures": {
+        "particle": "minecraft:block/smooth_stone", "side": "minecraft:block/smooth_stone_slab_side",
+        "bottom": "minecraft:block/smooth_stone", "frame": "minecraft:block/iron_block",
+        "motor": "minecraft:block/gold_block", "chamber": "minecraft:block/diamond_block"}, "elements": elements})
+    write("assets/soultech/models/item/transmog_table.json", {"parent": table})
+    if modern:
+        write("assets/soultech/items/transmog_table.json", {"model": {"type": "minecraft:model", "model": table}})
 
     write("soultech.mixins.json", {
         "required": True, "plugin": "net.gasharaujo.soultech.compat.IntegrationPlugin", "minVersion": "0.8", "package": "net.gasharaujo.soultech.mixin",
         "compatibilityLevel": "JAVA_17" if forge else "JAVA_21",
         "mixins": ["BibliomaniaWeaponMixin", "BibliomaniaLegacyMixin", "BibliomaniaEssenceMixin", "BetterCombatMixin", "SavedEquipmentMixin", "UpgradePlayerMixin", "PhaseMovementMixin", "PhaseServerMixin", "UpgradeStepMixin"] + (["LootingMixin"] if not modern and not forge else []) + (["ChestLootMixin"] if not forge else []) + (["GildedMixin"] if modern else ["UpgradeFlightMixin"]),
-        "client": ["PhaseClientMixin", "PhaseOverlayMixin", "PhaseCameraMixin" if port.endswith("26.3") else "PhaseTerrainMixin", "CombatModelMixin"] + ([] if modern else ["EquipmentLayerMixin", "HammerHeldMixin"]),
+        "client": ["CreativeUpgradeMixin", "PhaseClientMixin", "PhaseOverlayMixin", "PhaseCameraMixin" if port.endswith("26.3") else "PhaseTerrainMixin", "CombatModelMixin"] + ([] if modern else ["EquipmentLayerMixin", "HammerHeldMixin"]),
         "injectors": {"defaultRequire": 1},
     })
     java("BibliomaniaWeaponMixin", shared | {"COLLECTED": ", @org.spongepowered.asm.mixin.injection.Coerce Object collected"})
@@ -38,6 +52,10 @@ def generate_dynamic_data(root, out, port, java, shared):
     if forge:
         methods += ['"m_7300_' + load_desc + '"']
     java("SavedEquipmentMixin", shared | {"LOAD": ", ".join(methods)})
+    java("CreativeUpgradeMixin", {
+        "CLICK_TYPE": "ContainerInput" if modern else "ClickType",
+        "METHOD": '{"slotClicked", "m_6597_"}' if forge else '"slotClicked"',
+    })
     java("PhaseMovementMixin", {
         "COLLIDE": '{"collide", "m_20272_"}' if forge else '"collide"',
         "IN_WALL": '{"isInWall", "m_5830_"}' if forge else '"isInWall"',

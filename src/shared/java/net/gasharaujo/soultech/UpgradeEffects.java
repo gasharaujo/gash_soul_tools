@@ -116,7 +116,7 @@ final class UpgradeEffects {
         UpgradePlatform.attribute(player, "luck", amount(armor, "luck", 1), false);
         UpgradePlatform.attribute(player, "block_reach", reach * (soul(armor, "reach") ? soulValue(armor, "reach", 2) : 1), false);
         UpgradePlatform.attribute(player, "entity_reach", reach * (soul(armor, "reach") ? soulValue(armor, "reach", 2) : 1), false);
-        UpgradePlatform.attribute(player, "weapon_damage", weaponBonus(player), false);
+        UpgradePlatform.attribute(player, "weapon_damage", dualBonus(player), false);
         if (Platform.client(player.level())) return;
 
         AddonRegistry.dispatch(player, player.getMainHandItem(), AddonRegistry.Effect::tick);
@@ -183,7 +183,7 @@ final class UpgradeEffects {
                 Platform.syncControls(player);
             }
         }
-        boolean flying = soul(armor, "flight");
+        boolean flying = soul(armor, "flight") && enabled(player, "flight_mode", true);
         var abilities = player.getAbilities();
         boolean granted = Platform.integer(data, "soultech_granted_flight") == 1;
         if (flying && !abilities.mayfly) {
@@ -223,7 +223,19 @@ final class UpgradeEffects {
             }
             return;
         }
-        if (!Set.of("silk_touch", "magnet", "magnet_target", "phase", "flight_drift").contains(kind)) return;
+        if (kind.equals("hammer_radius") || kind.equals("hammer_depth")) {
+            GearState state = SoulTools.state(player.getMainHandItem());
+            int radius = maxRadius(state);
+            boolean area = kind.equals("hammer_radius");
+            if (radius <= 0 || !area && !state.soul("hammer")) return;
+            int max = area ? radius : radius * 2 + 1;
+            int value = setting(player, kind, max) % max + 1;
+            player.getPersistentData().putInt("soultech_" + kind, value);
+            Platform.message(player, net.minecraft.network.chat.Component.translatable("key.soultech." + kind)
+                    .append(" " + (area ? (2 * value + 1) + "×" + (2 * value + 1) : value)));
+            return;
+        }
+        if (!CONTROL_KEYS.contains(kind)) return;
         if (kind.equals("phase") && next) {
             if (!spend(armor(player), "phase", 5, true)) {
                 Platform.message(player, net.minecraft.network.chat.Component.translatable("message.soultech.empty_motor"));
@@ -239,7 +251,7 @@ final class UpgradeEffects {
                 net.minecraft.network.chat.Component.translatable(next ? "message.soultech.enabled" : "message.soultech.disabled")));
     }
 
-    static final List<String> CONTROL_KEYS = List.of("silk_touch", "magnet", "magnet_target", "phase", "flight_drift");
+    static final List<String> CONTROL_KEYS = List.of("silk_touch", "magnet", "magnet_target", "phase", "flight_drift", "flight_mode", "trash");
 
     static int controlBits(Player player) {
         int bits = 0;
@@ -335,11 +347,17 @@ final class UpgradeEffects {
         return soul(armor, "luck") ? soulValue(armor, "luck", 2) : 1;
     }
 
+    static double dualBonus(Player player) {
+        var state = SoulTools.state(player.getMainHandItem());
+        if (state.gear == null || !state.gear.claws()) return 0;
+        return weaponBonus(player) - SoulTools.damageBonus(state);
+    }
+
     static double weaponBonus(Player player) {
         ItemStack main = player.getMainHandItem();
         GearState state = SoulTools.state(main);
         if (state.gear == null || state.gear.armor() || state.gear.drill() || !state.powered()) return 0;
-        double bonus = state.amount("damage", 2) * (state.soul("damage") ? state.soulValue("damage", 2) : 1);
+        double bonus = SoulTools.damageBonus(state);
         GearState off = SoulTools.state(player.getOffhandItem());
         if (state.gear.claws() && off.gear != null && off.gear.claws() && off.powered()) {
             double other = off.amount("damage", 2) * (off.soul("damage") ? off.soulValue("damage", 2) : 1);
@@ -464,11 +482,20 @@ final class UpgradeEffects {
 
     private static void chain(Player player, LivingEntity first, float amount, String type) {
         if (!(player.level() instanceof ServerLevel level)) return;
-        level.getEntitiesOfClass(LivingEntity.class, first.getBoundingBox().inflate(8), candidate -> candidate != player
-                && candidate != first && candidate.isAlive() && category(candidate) == category(first)
-                && candidate.distanceToSqr(first) <= 64).stream()
-                .min(java.util.Comparator.comparingDouble(candidate -> candidate.distanceToSqr(first)))
-                .ifPresent(candidate -> damage(player, candidate, amount, type));
+        Vec3 origin = first.position();
+        var targets = level.getEntitiesOfClass(LivingEntity.class, first.getBoundingBox().inflate(8), candidate ->
+                candidate != player && candidate != first && candidate.isAlive() && candidate.isAttackable()
+                && category(candidate) == category(first) && candidate.position().distanceToSqr(origin) <= 64);
+        LivingEntity current = first;
+        while (!targets.isEmpty()) {
+            Vec3 from = current.position();
+            LivingEntity next = targets.stream().filter(candidate -> candidate.isAlive() && candidate.position().distanceToSqr(origin) <= 64)
+                    .min(java.util.Comparator.comparingDouble(candidate -> candidate.position().distanceToSqr(from))).orElse(null);
+            if (next == null) break;
+            targets.remove(next);
+            damage(player, next, amount, type);
+            current = next;
+        }
     }
 
     private static boolean damage(Player player, LivingEntity target, float amount, String type) {
@@ -477,11 +504,20 @@ final class UpgradeEffects {
         finally { UPGRADE_DAMAGE.remove(); }
     }
 
+    private static int maxRadius(GearState state) {
+        return state.level("hammer") * (state.gear != null && state.gear.soul() ? 2 : 1);
+    }
+
+    private static int setting(Player player, String key, int max) {
+        int chosen = Platform.integer(player.getPersistentData(), "soultech_" + key);
+        return chosen <= 0 ? max : Math.min(max, chosen);
+    }
+
     static void areaBreak(ServerPlayer player, BlockPos center) {
         if (AREA_BREAK.get()) return;
         ItemStack tool = player.getMainHandItem();
         GearState state = SoulTools.state(tool);
-        int radius = state.level("hammer") * (state.gear != null && state.gear.soul() ? 2 : 1);
+        int radius = setting(player, "hammer_radius", maxRadius(state));
         if (state.gear == null || !state.gear.drill() || radius == 0 || !state.powered()) return;
         var level = (ServerLevel) player.level();
         Vec3 look = player.getLookAngle();
@@ -489,7 +525,7 @@ final class UpgradeEffects {
         var face = ax >= ay && ax >= az ? (look.x > 0 ? net.minecraft.core.Direction.EAST : net.minecraft.core.Direction.WEST)
                 : ay >= az ? (look.y > 0 ? net.minecraft.core.Direction.UP : net.minecraft.core.Direction.DOWN)
                 : (look.z > 0 ? net.minecraft.core.Direction.SOUTH : net.minecraft.core.Direction.NORTH);
-        int depth = state.soul("hammer") ? radius * 2 + 1 : 1;
+        int depth = state.soul("hammer") ? setting(player, "hammer_depth", maxRadius(state) * 2 + 1) : 1;
         AREA_BREAK.set(true);
         try {
             for (int d = 0; d < depth; d++) for (int x = -radius; x <= radius; x++) for (int y = -radius; y <= radius; y++) {

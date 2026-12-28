@@ -122,6 +122,7 @@ public final class Platform {
         }
         for (String bench : Catalog.BENCHES) registerBlock(bench + "_soul_workbench", false);
         registerBlock("soul_extractor", true);
+        registerBlock(Transmog.ID, false);
         ITEMS.register(bus);
         BLOCKS.register(bus);
         RECIPES.register(bus);
@@ -173,6 +174,19 @@ public final class Platform {
         Supplier<Block> holder = BLOCKS.register(id, () -> {
             var properties = BlockBehaviour.Properties.of().strength(extractor ? 5 : 2.5f);
             @BLOCK_KEY@
+            if (id.equals(Transmog.ID)) return new Block(properties.noOcclusion().dynamicShape().pushReaction(net.minecraft.world.level.material.PushReaction.@PUSH_BLOCK@)) {
+                private static final VoxelShape SLAB = Block.box(0, 0, 0, 16, 8, 16);
+
+                @Override public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext collision) {
+                    return level instanceof Level world && Transmog.display(world, pos) != null ? Shapes.block() : SLAB;
+                }
+
+                @Override public VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext collision) {
+                    return SLAB;
+                }
+
+                @TABLE_REMOVE@
+            };
             return extractor ? new Workstation(properties.noOcclusion()) {
                 private static final VoxelShape SHAPE = Shapes.or(Block.box(0, 0, 0, 16, 8, 16), Block.box(3, 8, 3, 13, 16, 13));
                 @Override
@@ -280,7 +294,7 @@ public final class Platform {
         AttributeInstance attribute = player.getAttribute(Attributes.ATTACK_SPEED);
         if (attribute == null) return;
         AttributeModifier old = attribute.getModifier(SPEED_ID);
-        double add = speed == null ? 0 : speed - 4;
+        double add = speed == null ? 0 : speed - SoulTools.weaponSpeed(SoulTools.state(player.getMainHandItem()), null);
         if (old != null && @MODIFIER_AMOUNT@ == add) return;
         if (old != null) attribute.removeModifier(SPEED_ID);
         if (add != 0) attribute.addTransientModifier(@SPEED_MODIFIER@);
@@ -325,7 +339,8 @@ public final class Platform {
     }
 
     private static void rightClickBlock(PlayerInteractEvent.RightClickBlock event) {
-        if (SoulTools.blockUse(event.getEntity(), event.getLevel(), event.getPos(), event.getHand())) {
+        if (Transmog.interact(event.getEntity(), event.getPos(), event.getHand(), true)
+                || SoulTools.blockUse(event.getEntity(), event.getLevel(), event.getPos(), event.getHand())) {
             event.setCanceled(true);
             event.setCancellationResult(InteractionResult.SUCCESS);
         }

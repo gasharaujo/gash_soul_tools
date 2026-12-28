@@ -66,7 +66,7 @@ final class AvatarVisualLayer extends RenderLayer<@AVATAR_GENERICS@> {
     private static void plates(PoseStack poses, @VISUAL_OUTPUT@ output, int light, ModelPart anchor, ItemStack stack,
                                EquipmentSlot slot, int mesh, double y, double z) {
         if (stack.isEmpty()) return;
-        Catalog.Gear frame = SoulTools.gear(stack);
+        Catalog.Gear frame = SoulTools.state(stack).visualFrame();
         if (frame == null || !frame.armor() || Equipment.slot(frame) != slot) return;
         draw(poses, output, light, anchor, VisualMotion.WORN + frame.tier() * 8 + mesh, 0, y, z, 0);
         if (mesh == 0 && SoulTools.state(stack).chamber > 0) {

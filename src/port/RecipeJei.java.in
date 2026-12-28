@@ -22,6 +22,8 @@ public final class RecipeJei implements IModPlugin {
     private static final @TYPE@<AssemblyRecipe> ASSEMBLY = @TYPE@.create(Catalog.ID, "assembly", AssemblyRecipe.class);
     private static final @TYPE@<BoonRecipe> BOON = @TYPE@.create(Catalog.ID, "boon", BoonRecipe.class);
     private static final @TYPE@<SoulConversionRecipe> SOUL = @TYPE@.create(Catalog.ID, "soul_conversion", SoulConversionRecipe.class);
+    private record Drop(String upgrade, String mob, String item) {}
+    private static final @TYPE@<Drop> BEHEADING = @TYPE@.create(Catalog.ID, "beheading", Drop.class);
     private static final @TYPE@<TrashPromotion> TRASH = @TYPE@.create(Catalog.ID, "trash_promotion", TrashPromotion.class);
 
     @Override public @LOCATION@ getPluginUid() { return Platform.key("jei"); }
@@ -32,7 +34,8 @@ public final class RecipeJei implements IModPlugin {
     }
 
     @Override public void registerCategories(IRecipeCategoryRegistration registration) {
-        registration.addRecipeCategories(new AssemblyCategory(registration.getJeiHelpers().getGuiHelper()
+        registration.addRecipeCategories(new DropCategory(registration.getJeiHelpers().getGuiHelper()
+                .createDrawableItemLike(Platform.item("beheading_iron"))), new AssemblyCategory(registration.getJeiHelpers().getGuiHelper()
                 .createDrawableItemLike(Platform.item("wooden_soul_workbench"))));
         registration.addRecipeCategories(new BoonCategory(registration.getJeiHelpers().getGuiHelper()
                 .createDrawableItemLike(Platform.item("boon_of_stone_iron"))),
@@ -53,6 +56,16 @@ public final class RecipeJei implements IModPlugin {
         registration.addRecipes(BOON, BoonRecipe.recipes());
         registration.addRecipes(SOUL, SoulConversionRecipe.recipes());
         registration.addRecipes(TRASH, TrashPromotion.recipes());
+        var drops = new java.util.ArrayList<Drop>();
+        for (String id : Catalog.UPGRADES) {
+            var upgrade = UpgradeCatalog.get(id);
+            if (!upgrade.kind().equals("beheading") || UpgradeCatalog.deprecated(id)) continue;
+            UpgradeLoot.HEADS.forEach((mob, item) -> drops.add(new Drop(id, mob, item)));
+            if (upgrade.soul()) UpgradeLoot.SPECIAL.forEach((mob, item) -> {
+                if (Platform.vanillaItem(item) != net.minecraft.world.item.Items.AIR) drops.add(new Drop(id, mob, item));
+            });
+        }
+        registration.addRecipes(BEHEADING, drops);
     }
 
     @Override public void onRuntimeAvailable(IJeiRuntime runtime) {
@@ -100,6 +113,21 @@ public final class RecipeJei implements IModPlugin {
             builder.addInputSlot(4, 4).setStandardSlotBackground().addItemStack(recipe.input());
             builder.addInputSlot(26, 4).setStandardSlotBackground().addItemStack(recipe.starStack());
             builder.addOutputSlot(88, 4).setStandardSlotBackground().addItemStack(recipe.output());
+        }
+    }
+
+    private record DropCategory(IDrawable icon) implements IRecipeCategory<Drop> {
+        @Override public @TYPE@<Drop> getRecipeType() { return BEHEADING; }
+        @Override public Component getTitle() { return Component.translatable("recipe.soultech.beheading"); }
+        @Override public IDrawable getIcon() { return icon; }
+        @Override public int getWidth() { return 115; }
+        @Override public int getHeight() { return 26; }
+        @Override public void setRecipe(IRecipeLayoutBuilder builder, Drop recipe, IFocusGroup focus) {
+            builder.addInputSlot(4, 4).setStandardSlotBackground().addItemStack(SoulTools.item(recipe.upgrade()));
+            var egg = Platform.vanillaItem(recipe.mob() + "_spawn_egg");
+            if (egg != net.minecraft.world.item.Items.AIR)
+                builder.addInputSlot(32, 4).setStandardSlotBackground().addItemStack(new ItemStack(egg));
+            builder.addOutputSlot(88, 4).setStandardSlotBackground().addItemStack(new ItemStack(Platform.vanillaItem(recipe.item())));
         }
     }
 

@@ -99,7 +99,7 @@ def equipment(java, shared, forge, modern):
     @Override
     public boolean canElytraFly(ItemStack stack, LivingEntity entity) {
         GearState state = SoulTools.state(stack);
-        return state.gear != null && state.gear.armor() && state.powered() && state.has("flight") && !state.soul("flight");
+        return state.gear != null && state.gear.armor() && state.powered() && state.has("flight") && (!state.soul("flight") || entity instanceof net.minecraft.world.entity.player.Player player && !UpgradeEffects.enabled(player, "flight_mode", true));
     }
 
     @Override
@@ -151,7 +151,7 @@ def equipment(java, shared, forge, modern):
         stack.set(DataComponents.EQUIPPABLE, net.minecraft.world.item.equipment.Equippable.builder(slot(gear))
                 .setEquipSound(vanilla.equipSound())
                 .setAsset(net.minecraft.resources.ResourceKey.create(net.minecraft.world.item.equipment.EquipmentAssets.ROOT_ID,
-                        Platform.key(gear.material()))).build());
+                        Platform.key(state.visualFrame().material()))).build());
 """
     attrs_forge = """
         if (slot(gear) != event.getSlotType()) return;
@@ -173,6 +173,9 @@ def equipment(java, shared, forge, modern):
                 event.addModifier(attribute, new AttributeModifier(id, "Addon armor", stat.getValue(), AttributeModifier.Operation.ADDITION));
             }
         } else if (!gear.drill()) {
+            event.addModifier(Attributes.ATTACK_SPEED, new AttributeModifier(
+                    java.util.UUID.fromString("FA233E1C-4180-4865-B01B-BCCE9785ACA3"), "Weapon speed",
+                    SoulTools.weaponSpeed(SoulTools.state(event.getItemStack()), null) - 4, AttributeModifier.Operation.ADDITION));
             event.addModifier(Attributes.ATTACK_DAMAGE, new AttributeModifier(
                     java.util.UUID.fromString("CB3F55D3-645C-4F38-A497-9C13A33DB5CF"), "Weapon modifier",
                     SoulTools.damage(SoulTools.state(event.getItemStack())) - 1, AttributeModifier.Operation.ADDITION));
@@ -198,11 +201,14 @@ def equipment(java, shared, forge, modern):
                         stat.getValue(), AttributeModifier.Operation.ADD_VALUE), group);
             }
         } else if (!gear.drill()) {
+            event.addModifier(Attributes.ATTACK_SPEED, new AttributeModifier(
+                    @SPEED_BASE@, SoulTools.weaponSpeed(SoulTools.state(event.getItemStack()), null) - 4,
+                    AttributeModifier.Operation.ADD_VALUE), group);
             event.addModifier(Attributes.ATTACK_DAMAGE, new AttributeModifier(
                     @BASE@, SoulTools.damage(SoulTools.state(event.getItemStack())) - 1,
                     AttributeModifier.Operation.ADD_VALUE), group);
         }
-""".replace("@BASE@", 'Item.BASE_ATTACK_DAMAGE_ID' if modern else 'net.minecraft.resources.ResourceLocation.withDefaultNamespace("base_attack_damage")')
+""".replace("@SPEED_BASE@", 'Item.BASE_ATTACK_SPEED_ID' if modern else 'net.minecraft.resources.ResourceLocation.withDefaultNamespace("base_attack_speed")').replace("@BASE@", 'Item.BASE_ATTACK_DAMAGE_ID' if modern else 'net.minecraft.resources.ResourceLocation.withDefaultNamespace("base_attack_damage")')
     java("Equipment", shared | {
         "IMPORTS": "\n".join(imports),
         "ITEM_CLASS": "Item" if modern else "ArmorItem",
@@ -218,6 +224,8 @@ def equipment(java, shared, forge, modern):
                 .keySet().stream().allMatch(enchantment -> enchantment.value().isSupportedItem(reference));"""
         ),
         "ATTRIBUTES": attrs_forge if forge else attrs_neo,
+        "ENABLE_GLIDER": """if (enabled && !stack.has(DataComponents.GLIDER)) stack.set(DataComponents.GLIDER, net.minecraft.util.Unit.INSTANCE);
+        if (!enabled && stack.has(DataComponents.GLIDER)) stack.remove(DataComponents.GLIDER);""" if modern else "",
         "COMPONENTS": modern_components if modern else "",
         "ENCHANTMENTS": (old_enchant if not modern else "") + (forge_enchant if forge else neo_enchant),
         "EXTRA": early + extra + flight,

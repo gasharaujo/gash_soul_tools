@@ -17,6 +17,18 @@ public final class GearState {
     public Catalog.Motor motor = Catalog.Motor.NONE;
     public final List<String> upgrades = new ArrayList<>();
     public int chamber;
+    int frameSkin, motorSkin, chamberSkin;
+
+    Catalog.Gear visualFrame() {
+        return gear == null || frameSkin <= 0 || frameSkin > gear.tier() ? gear : new Catalog.Gear(gear.type(), frameSkin - 1);
+    }
+
+    Catalog.Motor visualMotor() {
+        return motorSkin <= 0 || motorSkin >= motor.ordinal() ? motor : Catalog.Motor.values()[motorSkin];
+    }
+
+    int visualChamber() { return chamberSkin <= 0 || chamberSkin >= chamber ? chamber : chamberSkin; }
+
     public int charge;
     public int pending;
     public long progress;
@@ -45,6 +57,9 @@ public final class GearState {
         state.gear = Catalog.gear(Platform.string(tag, "frame"));
         state.motor = Catalog.Motor.byId(Platform.string(tag, "motor"));
         state.chamber = Math.max(0, Math.min(Platform.integer(tag, "chamber"), Catalog.CHAMBERS.length - 1));
+        state.frameSkin = Platform.integer(tag, "frame_skin");
+        state.motorSkin = Platform.integer(tag, "motor_skin");
+        state.chamberSkin = Platform.integer(tag, "chamber_skin");
         state.charge = Math.max(0, Platform.integer(tag, "charge"));
         state.pending = Math.max(0, Platform.integer(tag, "pending"));
         state.progress = Platform.longValue(tag, "progress");
@@ -107,6 +122,9 @@ public final class GearState {
         if (gear != null) tag.putString("frame", gear.id());
         tag.putString("motor", motor.id);
         tag.putInt("chamber", chamber);
+        if (frameSkin > 0) tag.putInt("frame_skin", frameSkin);
+        if (motorSkin > 0) tag.putInt("motor_skin", motorSkin);
+        if (chamberSkin > 0) tag.putInt("chamber_skin", chamberSkin);
         tag.putInt("charge", charge);
         tag.putInt("pending", pending);
         tag.putLong("progress", progress);

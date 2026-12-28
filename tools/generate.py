@@ -32,6 +32,8 @@ def java(template, values):
     (folder / (template + ".java")).write_text(result, encoding="utf-8")
 
 shared = {"BUS": BUS, "FML": FML, "API": API, "LOCATION": LOCATION}
+java("Transmog", {"LOOKUP": "getValue" if MODERN else "get",
+                  "DISPLAY_ID": 'new net.minecraft.resources.ResourceLocation("minecraft", "item_display")' if FORGE else 'net.minecraft.resources.' + LOCATION + '.withDefaultNamespace("item_display")'})
 java("UpgradeCatalog", {"ENTRIES": java_entries()})
 java("BoonWeights", {
     "INT_PROVIDER": "net.minecraft.util.valueproviders.IntProviders" if MODERN else "net.minecraft.util.valueproviders.IntProvider",
@@ -287,6 +289,14 @@ java("Platform", shared | {
     }
 """,
     "EXTRA_EVENTS": ("game.addListener(Platform::missingMappings);" if FORGE else "game.addListener(Platform::drops);") + ("\n        game.addListener(Platform::looting);" if FORGE or MODERN else ""),
+    "PUSH_BLOCK": "IMMOVEABLE" if NEWEST else "BLOCK",
+    "TABLE_REMOVE": """@Override public void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean moved) {
+                    Transmog.release(level, pos);
+                    super.affectNeighborsAfterRemoval(state, level, pos, moved);
+                }""" if MODERN else """@Override public void onRemove(BlockState state, Level level, BlockPos pos, BlockState next, boolean moved) {
+                    if (!next.is(this)) Transmog.release(level, pos);
+                    super.onRemove(state, level, pos, next, moved);
+                }""",
     "BLOCK_KEY": "properties.setId(ResourceKey.create(Registries.BLOCK, key(id)));" if MODERN else "",
     "BLOCK_ITEM_PROPERTIES": ".useBlockDescriptionPrefix()" if MODERN else "",
     "ITEM_KEY": ".setId(ResourceKey.create(Registries.ITEM, key(id)))" if MODERN else "",
@@ -308,7 +318,7 @@ java("Platform", shared | {
     "SET_ITEM_DATA": 'stack.getOrCreateTag().put("soultech", data);' if FORGE else
         'stack.set(DataComponents.CUSTOM_DATA, CustomData.of(data));',
     "SET_MODEL": ("if (state.gear != null) stack.set(DataComponents.CUSTOM_MODEL_DATA, "
-        "new CustomModelData(List.of(), List.of(), List.of(state.motor.model, Catalog.CHAMBERS[state.chamber], state.gear.id(), state.motorVariant, state.chamberVariant, state.frameVariant), List.of()));") if MODERN else "",
+        "new CustomModelData(List.of(), List.of(), List.of(state.visualMotor().model, Catalog.CHAMBERS[state.visualChamber()], state.visualFrame().id(), state.motorSkin > 0 ? \"\" : state.motorVariant, state.chamberSkin > 0 ? \"\" : state.chamberVariant, state.frameSkin > 0 ? \"\" : state.frameVariant), List.of()));") if MODERN else "",
     "UPGRADE_ALIASES": "" if FORGE else 'for (String old : List.of("speed_nether_star", "fortune_lapis", "fortune_rabbit")) ITEMS.addAlias(key(old), key(UpgradeCatalog.canonical(old)));',
     "OLD_ID": "" if FORGE else "ITEMS.addAlias(key(gear.id()), key(Catalog.ASSEMBLED));",
     "MESSAGE": "player.sendOverlayMessage(message);" if MODERN else "player.displayClientMessage(message, true);",
@@ -885,6 +895,13 @@ plugins.write_text(json.dumps({"soultech:workstations": {
 
 java("TestPlayer", shared | {
     "TEST_GAME_BUS": "net.minecraftforge.common.MinecraftForge.EVENT_BUS" if FORGE else "net.neoforged.neoforge.common.NeoForge.EVENT_BUS",
+    "HAMMER_ENCHANT": """boolean weapon = hammer.canApplyAtEnchantingTable(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS);
+        boolean mining = hammer.canApplyAtEnchantingTable(net.minecraft.world.item.enchantment.Enchantments.BLOCK_EFFICIENCY);""" if FORGE else """
+        var lookup = level.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.ENCHANTMENT);
+        var sharpness = lookup.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.SHARPNESS);
+        var efficiency = lookup.getOrThrow(net.minecraft.world.item.enchantment.Enchantments.EFFICIENCY);
+        boolean weapon = hammer.supportsEnchantment(sharpness) && hammer.isPrimaryItemFor(sharpness);
+        boolean mining = hammer.supportsEnchantment(efficiency) || hammer.isPrimaryItemFor(efficiency);""",
     "TEST_REGISTRY_GET": "getValue" if MODERN else "get",
     "TEST_VANILLA_ID": 'new ResourceLocation("minecraft", path)' if FORGE else LOCATION + ".withDefaultNamespace(path)",
     "ADDON_RECIPE": ('return server.getRecipeManager().byKey(Platform.key(path)).orElseThrow().getResultItem(server.registryAccess()).copy();' if FORGE else

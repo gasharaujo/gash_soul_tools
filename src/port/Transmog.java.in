@@ -1,0 +1,111 @@
+package net.gasharaujo.soultech;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Display.ItemDisplay;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+
+final class Transmog {
+    static final String ID = "transmog_table";
+    private static final String MARKER = "soultech.transmog";
+    private static final String[] PARTS = {"frame", "motor", "chamber"};
+
+    static ItemDisplay display(Level level, BlockPos pos) {
+        var displays = level.getEntitiesOfClass(ItemDisplay.class, new AABB(pos).inflate(.01),
+                entity -> entity.hasCustomName() && MARKER.equals(entity.getCustomName().getString()) && entity.blockPosition().equals(pos));
+        return displays.isEmpty() ? null : displays.get(0);
+    }
+
+    static int part(BlockHitResult hit) {
+        double x = hit.getLocation().x - hit.getBlockPos().getX();
+        return x < .34 ? 0 : x < .66 ? 1 : 2;
+    }
+
+    static void hover(Player player, BlockHitResult hit) {
+        var display = display(player.level(), hit.getBlockPos());
+        if (display == null) return;
+        var state = SoulTools.state(display.getSlot(0).get());
+        if (state.gear == null) return;
+        int part = part(hit);
+        String id = switch (part) {
+            case 0 -> state.visualFrame().frame();
+            case 1 -> state.visualMotor().id;
+            default -> state.chamber == 0 ? "" : Catalog.CHAMBERS[state.visualChamber()] + "_chamber";
+        };
+        var name = Component.translatable("transmog.soultech." + PARTS[part]).append(" • ")
+                .append(id.isEmpty() ? Component.literal("—") : SoulTools.item(id).getHoverName());
+        Platform.message(player, name);
+    }
+
+    static boolean interact(Player player, BlockPos pos, InteractionHand hand, boolean forward) {
+        var level = player.level();
+        if (!level.getBlockState(pos).is(Platform.block(ID))) return false;
+        var display = display(level, pos);
+        ItemStack held = player.getItemInHand(hand);
+        if (player.isSpectator()) return true;
+        if (display == null) {
+            if (!forward || !SoulTools.assembled(held) || held.getCount() != 1) return false;
+            if (level instanceof ServerLevel server && SoulTools.owns(player, SoulTools.state(held))) {
+                var model = new ItemDisplay(BuiltInRegistries.ENTITY_TYPE.@LOOKUP@(@DISPLAY_ID@), server);
+                model.setPos(pos.getX() + .5, pos.getY() + .99, pos.getZ() + .5);
+                model.setCustomName(Component.literal(MARKER));
+                model.getSlot(0).set(held.copyWithCount(1));
+                if (server.addFreshEntity(model)) player.setItemInHand(hand, ItemStack.EMPTY);
+            }
+            return true;
+        }
+        if (Platform.client(level) || hand != InteractionHand.MAIN_HAND) return true;
+        var slot = display.getSlot(0);
+        var stack = slot.get().copy();
+        var state = SoulTools.state(stack);
+        if (state.gear == null) return true;
+        if (forward && player.isShiftKeyDown()) {
+            display.discard();
+            SoulTools.give(player, stack);
+            return true;
+        }
+        if (!SoulTools.owns(player, state)) return true;
+        var hit = player.pick(Platform.reach(player), 1, false);
+        if (hit instanceof BlockHitResult block && block.getBlockPos().equals(pos)) {
+            adjust(state, part(block), forward ? 1 : -1);
+            SoulTools.save(stack, state);
+            slot.set(stack);
+            hover(player, block);
+        }
+        return true;
+    }
+
+    static void adjust(GearState state, int part, int delta) {
+        switch (part) {
+            case 0 -> {
+                int tier = Math.max(state.gear.drill() ? 0 : 2, Math.min(state.gear.tier(), state.visualFrame().tier() + delta));
+                state.frameSkin = tier == state.gear.tier() ? 0 : tier + 1;
+            }
+            case 1 -> {
+                int tier = Math.max(1, state.visualMotor().ordinal() + delta);
+                state.motorSkin = tier >= state.motor.ordinal() ? 0 : tier;
+            }
+            case 2 -> {
+                int tier = Math.max(1, state.visualChamber() + delta);
+                state.chamberSkin = tier >= state.chamber ? 0 : tier;
+            }
+        }
+    }
+
+    static void release(Level level, BlockPos pos) {
+        if (!(level instanceof ServerLevel server)) return;
+        var display = display(server, pos);
+        if (display == null) return;
+        var item = display.getSlot(0).get();
+        if (!item.isEmpty()) server.addFreshEntity(new ItemEntity(server, pos.getX() + .5, pos.getY() + .75, pos.getZ() + .5, item.copy()));
+        display.discard();
+    }
+}
