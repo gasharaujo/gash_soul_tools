@@ -134,6 +134,14 @@ final class SelfTest {
     }
 
     private static void verifyTransmog(ServerPlayer player, ServerLevel level, BlockPos pos) {
+        var ingredients = new ArrayList<ItemStack>();
+        for (String color : List.of("red", "blue", "white", "lime", "black", "yellow", "orange", "purple"))
+            ingredients.add(new ItemStack(Platform.vanillaItem(color + "_dye")));
+        ingredients.add(4, new ItemStack(Items.SMOOTH_STONE_SLAB));
+        check(TestPlayer.craftGrid(level, Transmog.ID, ingredients).is(Platform.item(Transmog.ID)), "table accepts mixed dyes");
+        ingredients.set(0, new ItemStack(Items.STICK));
+        check(TestPlayer.craftGrid(level, Transmog.ID, ingredients).isEmpty(), "table rejects non-dyes");
+
         var wing = SoulTools.make(Catalog.gear("diamond_chestplate"), Catalog.Motor.SOUL);
         var flight = SoulTools.state(wing);
         flight.upgrades.add("flight_soul");

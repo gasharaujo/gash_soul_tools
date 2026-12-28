@@ -19,14 +19,17 @@ final class TestPlayer {
     }
 
     static net.minecraft.world.item.ItemStack promoteTrash(ServerPlayer player, net.minecraft.world.item.ItemStack previous) {
-        var level = (ServerLevel) player.level();
-        var server = level.getServer();
         var gold = net.minecraft.world.item.Items.GOLD_INGOT;
         var cactus = net.minecraft.world.item.Items.CACTUS;
         var items = java.util.List.of(new net.minecraft.world.item.ItemStack(gold), new net.minecraft.world.item.ItemStack(cactus), new net.minecraft.world.item.ItemStack(gold),
                 new net.minecraft.world.item.ItemStack(cactus), previous, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.LAVA_BUCKET),
                 new net.minecraft.world.item.ItemStack(gold), new net.minecraft.world.item.ItemStack(cactus), new net.minecraft.world.item.ItemStack(gold));
-        @PROMOTE_TRASH@
+        return craftGrid((ServerLevel) player.level(), "trash_gold", items);
+    }
+
+    static net.minecraft.world.item.ItemStack craftGrid(ServerLevel level, String path, java.util.List<net.minecraft.world.item.ItemStack> items) {
+        var server = level.getServer();
+        @CRAFT_GRID@
     }
 
     static int chestLoot(ServerPlayer player) {

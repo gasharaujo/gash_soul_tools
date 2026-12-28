@@ -909,18 +909,22 @@ java("TestPlayer", shared | {
         return recipe.assemble(net.minecraft.world.item.crafting.CraftingInput.of(1, 1, java.util.List.of(ingredient))''' + ('' if MODERN else ', server.registryAccess()') + ''');'''),
     "CHEST_LOOT": 'level.getServer().getLootData().getLootTable(new ResourceLocation("testpack", "chests/luck_probe"))' if FORGE else
         'level.getServer().reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, ' + LOCATION + '.fromNamespaceAndPath("testpack", "chests/luck_probe")))',
-    "PROMOTE_TRASH": '''var menu = new net.minecraft.world.inventory.AbstractContainerMenu(null, 0) {
+    "CRAFT_GRID": '''var menu = new net.minecraft.world.inventory.AbstractContainerMenu(null, 0) {
             @Override public boolean stillValid(net.minecraft.world.entity.player.Player p) { return true; }
             @Override public net.minecraft.world.item.ItemStack quickMoveStack(net.minecraft.world.entity.player.Player p, int slot) { return net.minecraft.world.item.ItemStack.EMPTY; }
         };
         var input = new net.minecraft.world.inventory.TransientCraftingContainer(menu, 3, 3);
         for (int slot = 0; slot < items.size(); slot++) input.setItem(slot, items.get(slot));
-        var recipe = (net.minecraft.world.item.crafting.CraftingRecipe) server.getRecipeManager().byKey(Platform.key("trash_gold")).orElseThrow();
-        if (!recipe.matches(input, level) || !recipe.getRemainingItems(input).get(5).is(net.minecraft.world.item.Items.BUCKET)) throw new AssertionError("Trash promotion recipe or remainder");
+        var recipe = (net.minecraft.world.item.crafting.CraftingRecipe) server.getRecipeManager().byKey(Platform.key(path)).orElseThrow();
+        if (!recipe.matches(input, level)) return net.minecraft.world.item.ItemStack.EMPTY;
+        if (path.equals("trash_gold") && !recipe.getRemainingItems(input).get(5).is(net.minecraft.world.item.Items.BUCKET))
+            throw new AssertionError("Trash promotion remainder");
         return recipe.assemble(input, server.registryAccess());''' if FORGE else
         '''var input = net.minecraft.world.item.crafting.CraftingInput.of(3, 3, items);
-        var recipe = (net.minecraft.world.item.crafting.CraftingRecipe) server.getRecipeManager().byKey(''' + ('net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Platform.key("trash_gold"))' if MODERN else 'Platform.key("trash_gold")') + ''').orElseThrow().value();
-        if (!recipe.matches(input, level) || !recipe.getRemainingItems(input).get(5).is(net.minecraft.world.item.Items.BUCKET)) throw new AssertionError("Trash promotion recipe or remainder");
+        var recipe = (net.minecraft.world.item.crafting.CraftingRecipe) server.getRecipeManager().byKey(''' + ('net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, Platform.key(path))' if MODERN else 'Platform.key(path)') + ''').orElseThrow().value();
+        if (!recipe.matches(input, level)) return net.minecraft.world.item.ItemStack.EMPTY;
+        if (path.equals("trash_gold") && !recipe.getRemainingItems(input).get(5).is(net.minecraft.world.item.Items.BUCKET))
+            throw new AssertionError("Trash promotion remainder");
         return recipe.assemble(input''' + ('' if MODERN else ', server.registryAccess()') + ''');''',
     "TEST_SPAWN_REASON": ", net.minecraft.world.entity.EntitySpawnReason.COMMAND" if MODERN else "",
     "COUNT": "Count" if FORGE else "count",

@@ -14,7 +14,7 @@ O jogador recebe uma alma ao iniciar. A primeira vitória contra o Dragão do En
 
 ## Mesa de transmog
 
-Cerque uma laje de pedra lisa com oito corantes de uma mesma cor. Clique com o botão direito segurando um equipamento montado para exibi-lo. As três faixas da mesa selecionam carcaça, motor e câmara. Mire na faixa e confira o nome da peça. O botão esquerdo reduz a aparência em um tier e o direito aumenta até o tier instalado. Agache e clique com o botão direito para recuperar o item.
+Cerque uma laje de pedra lisa com oito corantes. Você pode misturar cores e usar corantes de outros mods incluídos na tag de corantes. Clique com o botão direito segurando um equipamento montado para exibi-lo. As três faixas da mesa selecionam carcaça, motor e câmara. Mire na faixa e confira o nome da peça. O botão esquerdo reduz a aparência em um tier e o direito aumenta até o tier instalado. Agache e clique com o botão direito para recuperar o item.
 
 ## Controles de upgrades
 

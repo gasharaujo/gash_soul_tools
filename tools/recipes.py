@@ -149,8 +149,8 @@ def generate_data(root: Path, port: str):
     shaped("diamond_gear", [" D ", "D D", " D "], {"D": "diamond"})
     shaped("memory_accessor", ["FRF", "DOD", "FSF"],
            {"F": "iron_ingot", "R": "observer", "D": soul("diamond_gear"), "O": "gold_block", "S": "nether_star"})
-    for dye in "white orange magenta light_blue yellow lime pink gray light_gray cyan purple blue brown green red black".split():
-        shaped("transmog_table", ["DDD", "DSD", "DDD"], {"D": dye + "_dye", "S": "smooth_stone_slab"}, "transmog_table_" + dye)
+    shaped("transmog_table", ["DDD", "DSD", "DDD"],
+           {"D": "#forge:dyes" if legacy else "#c:dyes", "S": "smooth_stone_slab"})
     smith("soul_extractor", "nether_star", soul("memory_accessor"), "dragon_egg")
 
     for block in [f"{tier}_soul_workbench" for tier in ("wooden", "stone", "iron", "diamond", "netherite")] + ["soul_extractor", "transmog_table"]:
