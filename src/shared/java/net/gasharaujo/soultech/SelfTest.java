@@ -118,10 +118,11 @@ final class SelfTest {
             ItemStack fullDrill = SoulTools.make(Catalog.gear("soul_drill"), Catalog.Motor.SOUL);
             full.gear = Catalog.gear("soul_drill");
             SoulTools.save(fullDrill, full);
-            var drops = new ArrayList<>(List.of(new ItemStack(Items.DIAMOND, 64)));
-            SoulTools.modifyLoot(fullDrill, drops, RandomSource.create(42));
-            check(drops.size() == 2 && drops.get(1).getCount() == 64, "multiply respects stack capacity");
+            var drops = UpgradeLoot.block(level, pos, Blocks.DIAMOND_ORE.defaultBlockState(), null, player,
+                    fullDrill, new ArrayList<>());
+            check(drops.size() == 1 && drops.get(0).is(Items.DIAMOND), "Multiply rolls ore even after an empty first roll");
             verifyBossRewards(level, player);
+            verifyRepeatLoot(level, player, pos.above(16));
             verifyReleaseChanges(player, level, pos);
             verifyTransmog(player, level, pos.above(8));
             System.out.println("SOULTECH_SELFTEST_PASSED");
@@ -131,6 +132,42 @@ final class SelfTest {
         } finally {
             server.halt(false);
         }
+    }
+
+    private static void verifyRepeatLoot(ServerLevel level, ServerPlayer player, BlockPos pos) {
+        var weapon = SoulTools.make(Catalog.gear("diamond_hammer"), Catalog.Motor.SOUL);
+        var state = SoulTools.state(weapon);
+        state.chamber = 4;
+        state.upgrades.addAll(List.of("multiply_iron", "beheading_soul"));
+        SoulTools.save(weapon, state);
+        var previous = player.getMainHandItem();
+        player.setItemInHand(InteractionHand.MAIN_HAND, weapon);
+        try {
+            var golem = TestPlayer.target(level, "iron_golem", pos.getX(), pos.getY(), pos.getZ());
+            golem.die(level.damageSources().playerAttack(player));
+            int iron = collect(level, pos, Items.IRON_INGOT);
+            check(iron >= 6 && iron <= 10, "Multiply rolls the captured mob table twice: " + iron);
+            var skeleton = TestPlayer.target(level, "skeleton", pos.getX(), pos.getY(), pos.getZ());
+            skeleton.die(level.damageSources().playerAttack(player));
+            check(collect(level, pos, Items.SKELETON_SKULL) == 2, "Soul Beheading rolls on each pass");
+            var wither = TestPlayer.target(level, "wither", pos.getX(), pos.getY(), pos.getZ());
+            wither.die(level.damageSources().playerAttack(player));
+            check(collect(level, pos, Items.NETHER_STAR) == 2, "Multiply includes the Wither's custom star");
+            System.out.println("SOULTECH_REPEAT_LOOT_PASSED");
+        } finally {
+            player.setItemInHand(InteractionHand.MAIN_HAND, previous);
+        }
+    }
+
+    private static int collect(ServerLevel level, BlockPos pos, net.minecraft.world.item.Item item) {
+        int count = 0;
+        for (var entity : level.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class,
+                new net.minecraft.world.phys.AABB(pos).inflate(4))) {
+            if (!entity.getItem().is(item)) continue;
+            count += entity.getItem().getCount();
+            entity.discard();
+        }
+        return count;
     }
 
     private static void verifyTransmog(ServerPlayer player, ServerLevel level, BlockPos pos) {
@@ -215,9 +252,6 @@ final class SelfTest {
         state.upgrades.add("multiply_soul");
         check(UpgradeLoot.fortuneLevel(state) == 255, "Soul Multiply sets maximum Fortune");
         SoulTools.save(tool, state);
-        var drops = new ArrayList<>(List.of(new ItemStack(Items.DIAMOND)));
-        SoulTools.modifyLoot(tool, drops, RandomSource.create(42));
-        check(drops.size() == 1 && drops.get(0).getCount() == 1, "Soul Multiply no longer fills stacks");
         boolean multipliedOre = false;
         for (int i = 0; i < 8; i++) {
             var ore = UpgradeLoot.block(level, pos, Blocks.DIAMOND_ORE.defaultBlockState(), null, player, tool,
@@ -942,6 +976,12 @@ final class SelfTest {
         check(!UpgradeLoot.preventDroplessBreak(player, glass), "dropless protection allows stone");
         level.setBlockAndUpdate(glass, Blocks.AMETHYST_CLUSTER.defaultBlockState());
         state.upgrades.add("fortune_diamond");
+        state.upgrades.add("multiply_iron");
+        SoulTools.save(tool, state);
+        check(!UpgradeLoot.preventDroplessBreak(player, glass), "protected cluster has a viable roll");
+        var prepared = UpgradeLoot.block(level, glass, level.getBlockState(glass), null, player, tool, new ArrayList<>());
+        check(prepared.stream().mapToInt(ItemStack::getCount).sum() >= 8, "dropless protection reuses both full cluster rolls");
+        state.upgrades.remove("multiply_iron");
         SoulTools.save(tool, state);
         boolean bonus = false;
         for (int i = 0; i < 20; i++) {

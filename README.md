@@ -1,6 +1,6 @@
 # Gash's Soul Tools
 
-Mod de ferramentas, armas e armaduras modulares criado por **Gasharaujo**. A versão 1.3.3 suporta Forge 1.20.1 e NeoForge 1.21.1, 26.1.2 e 26.3.
+Mod de ferramentas, armas e armaduras modulares criado por **Gasharaujo**. A versão 1.3.4 suporta Forge 1.20.1 e NeoForge 1.21.1, 26.1.2 e 26.3.
 
 ## Como usar
 
@@ -45,6 +45,12 @@ A bancada troca carcaça, motor ou câmara e devolve a peça anterior. Para mexe
 
 Pacotes de dados podem adicionar novos upgrades, tiers de upgrades, carcaças, motores e câmaras. Mods Java podem adicionar efeitos personalizados pela API `AddonRegistry`. Consulte [ADDONS.md](ADDONS.md) para os formatos de dados e receitas.
 
+## Correções da versão 1.3.4
+
+- Multiplicação faz um novo sorteio por nível nos blocos e nas criaturas. Decapitação ganha uma tentativa a cada sorteio, inclusive nas mortes do Book of Essence. Cada sorteio adicional do Wither inclui uma estrela do Nether se a morte gerar a estrela original.
+- A broca aplica Fortuna aos cristais maduros do Budding Glowstone.
+- O Farmer's Almanac do Bibliomania aceita brocas com energia para colher árvores. Cada colheita de árvore consome um uso da broca.
+
 ## Novidades da versão 1.2.1
 
 - Motor Soul universal com custo fixo de ¼ de alma e 16 estrelas. Motores anteriormente convertidos preservam o pagamento registrado.
@@ -70,7 +76,7 @@ Pacotes de dados podem adicionar novos upgrades, tiers de upgrades, carcaças, m
 - A tecla B abre a lista de chefes, com o progresso pessoal e chefes identificados pelas tags do jogo e dos mods instalados.
 - A configuração `stackUpgrades` controla o acúmulo de upgrades de um mesmo tipo. O valor padrão é `true`.
 - As bancadas restringem os tiers das peças e as carcaças restringem os tiers de upgrades. Upgrades Soul são uma exceção à restrição de tier da carcaça.
-- Multiply Soul fornece Fortuna/Saque 255. Upgrades antigos de velocidade e fortuna são migrados para os equivalentes de ferro, ouro e netherite.
+- Multiply faz uma nova rolagem dos drops por nível, incluindo os sorteios de decapitação. Multiply Soul também fornece Fortuna/Saque 255. Upgrades antigos de velocidade e fortuna são migrados para os equivalentes de ferro, ouro e netherite.
 
 ## Compilação
 

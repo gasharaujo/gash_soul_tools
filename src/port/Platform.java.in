@@ -144,7 +144,7 @@ public final class Platform {
         game.addListener(EventPriority.HIGHEST, Platform::effectApplicable);
         game.addListener(Platform::target);
         game.addListener(EventPriority.LOWEST, Platform::areaBreak);
-        game.addListener(Platform::mobDrops);
+        game.addListener(EventPriority.HIGHEST, Platform::mobDrops);
         game.addListener(EventPriority.LOWEST, Platform::bossDeath);
         game.addListener(Platform::playerTick);
         game.addListener(Platform::login);

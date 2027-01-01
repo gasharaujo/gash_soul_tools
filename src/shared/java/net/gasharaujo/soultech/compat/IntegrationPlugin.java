@@ -45,6 +45,8 @@ public final class IntegrationPlugin implements IMixinConfigPlugin, IMixinErrorH
         try {
             var provider = MixinService.getService().getBytecodeProvider();
             var node = provider.getClassNode(target, true);
+            if (mixin.endsWith("BibliomaniaHarvestMixin"))
+                return has(node, "harvest", "(" + LEVEL + "Lnet/minecraft/core/BlockPos;" + PLAYER + ")V");
             if (id.equals("bettercombat")) {
                 if (has(node, "getAttributes", "(Lnet/minecraft/world/item/ItemStack;)Lnet/bettercombat/api/WeaponAttributes;"))
                     return true;

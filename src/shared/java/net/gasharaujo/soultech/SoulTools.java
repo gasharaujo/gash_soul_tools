@@ -788,27 +788,6 @@ public final class SoulTools {
         return true;
     }
 
-    public static void modifyLoot(ItemStack tool, List<ItemStack> drops, net.minecraft.util.RandomSource random) {
-        Catalog.Gear gear = gear(tool);
-        if (gear == null || gear.armor()) return;
-        GearState state = state(tool);
-        if (state.motor == Catalog.Motor.NONE) return;
-        int multiplier = state.soul("multiply") ? 1 : 1 + (int) state.amount("multiply", 1);
-        if (multiplier == 1) return;
-        List<ItemStack> extras = new ArrayList<>();
-        for (ItemStack drop : drops) {
-            long count = (long) drop.getCount() * (multiplier - 1);
-            while (count > 0) {
-                int added = (int) Math.min(count, drop.getMaxStackSize());
-                ItemStack extra = drop.copy();
-                extra.setCount(added);
-                extras.add(extra);
-                count -= added;
-            }
-        }
-        drops.addAll(extras);
-    }
-
     public static Double attackSpeed(Player player) {
         ItemStack main = player.getMainHandItem();
         Catalog.Gear gear = gear(main);
@@ -905,6 +884,16 @@ public final class SoulTools {
             return true;
         }
         return false;
+    }
+
+    public static ItemStack bookHarvestTool(ItemStack stack, Level level, Player player) {
+        if (!assembled(stack)) return stack;
+        GearState state = state(stack);
+        if (state.gear == null || !state.gear.drill() || !state.powered()) return stack;
+        var axe = new ItemStack(Items.DIAMOND_AXE);
+        if (!(level instanceof ServerLevel server)) return axe;
+        boolean silk = state.has("silk_touch") && UpgradeEffects.enabled(player, "silk_touch", true);
+        return LootPlatform.enchantedReference(server, stack, axe, silk, silk ? 0 : UpgradeLoot.fortuneLevel(state));
     }
 
     public static boolean bookWeapon(ItemStack stack) {

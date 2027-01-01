@@ -1,0 +1,51 @@
+package net.gasharaujo.soultech.mixin;
+
+import net.gasharaujo.soultech.SoulTools;
+import net.gasharaujo.soultech.compat.IntegrationPlugin;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.state.BlockState;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Pseudo;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.Redirect;
+
+@Pseudo
+@Mixin(targets = "com.mowmaster.bibliomania.Blocks.CropBook.CropBookBlock", remap = false)
+abstract class BibliomaniaHarvestMixin {
+    // The right-click stripping check and the left-click tree harvest both require an axe.
+    @ModifyVariable(method = "useItemOn", at = @At("HEAD"), argsOnly = true, ordinal = 0, remap = false)
+    private ItemStack soultech$strip(ItemStack held, ItemStack original, BlockState state, Level level, BlockPos pos, Player player) {
+        return IntegrationPlugin.failed("bibliomania") ? held : SoulTools.bookHarvestTool(held, level, player);
+    }
+
+    @ModifyVariable(method = "harvest", at = @At("STORE"), ordinal = 0, remap = false)
+    private static ItemStack soultech$harvest(ItemStack held, ServerLevel level, BlockPos pos, Player player) {
+        return IntegrationPlugin.failed("bibliomania") ? held : SoulTools.bookHarvestTool(held, level, player);
+    }
+
+    @Redirect(method = "harvest", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/item/ItemStack;hurtAndBreak(ILnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/InteractionHand;)V"), remap = false)
+    private static void soultech$harvestCost(ItemStack tool, int cost, LivingEntity user, InteractionHand hand) {
+        soultech$pay(tool, cost, user, hand);
+    }
+
+    @Redirect(method = "useItemOn", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/item/ItemStack;hurtAndBreak(ILnet/minecraft/world/entity/LivingEntity;Lnet/minecraft/world/InteractionHand;)V"), remap = false)
+    private void soultech$stripCost(ItemStack tool, int cost, LivingEntity user, InteractionHand hand) {
+        soultech$pay(tool, cost, user, hand);
+    }
+
+    @org.spongepowered.asm.mixin.Unique
+    private static void soultech$pay(ItemStack tool, int cost, LivingEntity user, InteractionHand hand) {
+        var held = user.getItemInHand(hand);
+        if (SoulTools.assembled(held) && held != tool) SoulTools.consume(held);
+        else tool.hurtAndBreak(cost, user, hand);
+    }
+}

@@ -102,14 +102,10 @@ public final class UpgradeLoot {
         BlockEntity blockEntity = level.getBlockEntity(pos);
         boolean silk = state.has("silk_touch") && UpgradeEffects.enabled(player, "silk_touch", true);
         List<ItemStack> drops = rollDrops(level, pos, block, blockEntity, player, tool, false, 0);
-        boolean smelterOnly = state.has("smelter") && !state.soul("smelter")
-                && drops.stream().anyMatch(drop -> !LootPlatform.smelt(level, drop).isEmpty());
+        boolean smelterOnly = smelterOnly(level, state, drops);
         boolean fortuneApplied = !silk && !smelterOnly;
         int fortune = fortuneApplied ? fortuneLevel(state) : 0;
-        if (silk && state.soul("silk_touch") && block.getBlock().asItem() != Items.AIR)
-            drops = new ArrayList<>(List.of(new ItemStack(block.getBlock())));
-        else if (silk || fortune > 0)
-            drops = rollDrops(level, pos, block, blockEntity, player, tool, silk, fortune);
+        drops = blockRolls(level, pos, block, blockEntity, player, tool, state, drops, silk, fortune, smelterOnly);
         if (drops.stream().allMatch(ItemStack::isEmpty)) return true;
         previews.put(pos.immutable(), new ProtectedDrop(level, pos.immutable(), block, level.getGameTime(), tool, drops, fortuneApplied));
         return false;
@@ -137,28 +133,46 @@ public final class UpgradeLoot {
         boolean usedPowered = state.gear != null && state.gear.equals(before.gear) && state.motor == before.motor && before.powered();
         if (state.gear != null && state.gear.drill() && (state.powered() || usedPowered)) {
             boolean silk = state.has("silk_touch") && UpgradeEffects.enabled(player, "silk_touch", true);
-            boolean soulSilk = silk && state.soul("silk_touch");
-            boolean smelterOnly = state.has("smelter") && !state.soul("smelter")
-                    && original.stream().anyMatch(drop -> !LootPlatform.smelt(level, drop).isEmpty());
             var previews = PROTECTED.get(player);
             ProtectedDrop protectedDrop = previews == null ? null : previews.remove(pos);
             boolean preview = protectedDrop != null && protectedDrop.level == level && protectedDrop.pos.equals(pos)
                     && protectedDrop.block.equals(block) && protectedDrop.time == level.getGameTime() && protectedDrop.tool == tool;
-            int fortune = (preview ? protectedDrop.fortuneApplied : !silk && !smelterOnly) ? fortune(tool, state) : 0;
             if (preview) {
+                // Dropless Protection already sampled the entire break. Charge it just once.
+                if (protectedDrop.fortuneApplied) fortune(tool, state);
                 original = protectedDrop.drops;
-            } else if (soulSilk && block.getDestroySpeed(level, pos) >= 0 && block.getBlock().asItem() != Items.AIR) {
-                original = new ArrayList<>(List.of(new ItemStack(block.getBlock())));
-            } else if (silk || fortune > 0 || LootPlatform.cluster(block)) {
-                original = rollDrops(level, pos, block, blockEntity, player, tool, silk, fortune);
+            } else {
+                boolean smelterOnly = smelterOnly(level, state, original);
+                int fortune = silk || smelterOnly ? 0 : fortune(tool, state);
+                original = blockRolls(level, pos, block, blockEntity, player, tool, state, original, silk, fortune, smelterOnly);
             }
-            boon(state, block, level, pos, original);
             toolLoot(level, player, tool, original, true);
         }
         List<ItemStack> finalDrops = original;
         AddonRegistry.dispatch(player, tool, (effect, context) -> effect.loot(context, finalDrops));
         filters(player, tool, original, usedPowered);
         return original;
+    }
+
+    private static boolean smelterOnly(ServerLevel level, GearState state, List<ItemStack> drops) {
+        return state.has("smelter") && !state.soul("smelter")
+                && drops.stream().anyMatch(drop -> !LootPlatform.smelt(level, drop).isEmpty());
+    }
+
+    private static List<ItemStack> blockRolls(ServerLevel level, BlockPos pos, BlockState block, BlockEntity blockEntity,
+                                              Player player, ItemStack tool, GearState state, List<ItemStack> first,
+                                              boolean silk, int fortune, boolean smelterOnly) {
+        boolean forceSilk = silk && state.soul("silk_touch") && block.getDestroySpeed(level, pos) >= 0
+                && block.getBlock().asItem() != Items.AIR;
+        int extra = smelterOnly ? 0 : (int) state.amount("multiply", 1);
+        List<ItemStack> combined = new ArrayList<>();
+        for (int roll = 0; roll <= extra; roll++) {
+            if (forceSilk) combined.add(new ItemStack(block.getBlock()));
+            else if (roll == 0 && !silk && fortune == 0 && !LootPlatform.cluster(block)) combined.addAll(first);
+            else combined.addAll(rollDrops(level, pos, block, blockEntity, player, tool, silk, fortune));
+            boon(state, block, level, pos, combined);
+        }
+        return combined;
     }
 
     private static void boon(GearState state, BlockState block, ServerLevel level, BlockPos pos, List<ItemStack> drops) {
@@ -200,16 +214,27 @@ public final class UpgradeLoot {
                 SoulTools.save(smeltingTool, smeltingState);
                 drops.clear();
                 drops.addAll(smelted);
-                if (block && !smeltingState.soul("smelter")) return;
             }
         }
-        if (block) SoulTools.modifyLoot(tool, drops, level.getRandom());
-        else {
-            double multiplier = UpgradeEffects.weaponSoul(player, "multiply") ? 1 : 1 + UpgradeEffects.weaponAmount(player, "multiply", 1);
-            List<ItemStack> extras = new ArrayList<>();
-            for (ItemStack stack : drops) append(extras, stack, (long) (stack.getCount() * (multiplier - 1)));
-            drops.addAll(extras);
-        }
+    }
+
+    // The death loot consumer is still capturing drops here, including kills redirected by Essence Books.
+    public static void rerollMob(net.minecraft.world.level.storage.loot.LootTable table,
+                                 net.minecraft.world.level.storage.loot.LootParams params,
+                                 LivingEntity victim, Player player, java.util.function.Consumer<ItemStack> output) {
+        if (victim instanceof Player || victim.captureDrops() == null || !poweredWeapon(SoulTools.state(player.getMainHandItem()))) return;
+        int extra = extraRolls(player);
+        for (int i = 0; i < extra; i++) table.getRandomItems(params).forEach(output);
+    }
+
+    private static boolean poweredWeapon(GearState state) {
+        return state.gear != null && !state.gear.armor() && !state.gear.drill() && state.powered();
+    }
+
+    private static int extraRolls(Player player) {
+        double amount = UpgradeEffects.weaponAmount(player, "multiply", 1);
+        int count = (int) amount;
+        return amount > count && player.getRandom().nextDouble() < amount - count ? count + 1 : count;
     }
 
     static void mob(LivingEntity victim, Player player, ItemStack tool, Collection<ItemEntity> entities) {
@@ -217,14 +242,22 @@ public final class UpgradeLoot {
         List<ItemStack> drops = new ArrayList<>();
         for (ItemEntity entity : entities) drops.add(entity.getItem());
         GearState state = SoulTools.state(tool);
-        if (state.gear != null && !state.gear.armor() && !state.gear.drill() && state.powered()) {
+        if (poweredWeapon(state)) {
             double beheading = UpgradeEffects.weaponAmount(player, "beheading", .2);
             String type = BuiltInRegistries.ENTITY_TYPE.getKey(victim.getType()).getPath();
-            if (beheading > 0 && victim.getRandom().nextDouble() < beheading) {
-                ItemStack head = beheadingHead(victim);
-                if (!head.isEmpty() && drops.stream().noneMatch(drop -> drop.is(head.getItem()))) drops.add(head);
+            boolean soul = UpgradeEffects.weaponSoul(player, "beheading");
+            boolean witherStar = victim instanceof net.minecraft.world.entity.boss.wither.WitherBoss
+                    && drops.stream().anyMatch(stack -> stack.is(Items.NETHER_STAR));
+            int extra = extraRolls(player);
+            for (int roll = 0; roll <= extra; roll++) {
+                if (beheading > 0 && victim.getRandom().nextDouble() < beheading) {
+                    ItemStack head = beheadingHead(victim);
+                    if (!head.isEmpty() && (roll > 0 || drops.stream().noneMatch(drop -> drop.is(head.getItem())))) drops.add(head);
+                }
+                if (soul && SPECIAL.containsKey(type)) drops.add(new ItemStack(Platform.vanillaItem(SPECIAL.get(type))));
+                // Vanilla spawns this guaranteed drop outside the Wither's empty loot table.
+                if (roll > 0 && witherStar) drops.add(new ItemStack(Items.NETHER_STAR));
             }
-            if (UpgradeEffects.weaponSoul(player, "beheading") && SPECIAL.containsKey(type)) drops.add(new ItemStack(Platform.vanillaItem(SPECIAL.get(type))));
             toolLoot(level, player, tool, drops, false);
         }
         AddonRegistry.dispatch(player, tool, (effect, context) -> effect.loot(context, drops));

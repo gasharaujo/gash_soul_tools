@@ -92,7 +92,7 @@ DETAILS = {
     "speed": ("Armas: metade do intervalo. Broca: +3 velocidade. Armadura: +20% movimento por nível.", "Weapons: half attack interval. Drill: +3 mining speed. Armor: +20% movement per level.", "Sem espera de ataque, mineração instantânea e triplo do bônus de movimento.", "No attack cooldown, instant mining, and triple movement bonus."),
     "speed_cap": ("Impede a mineração instantânea de blocos com dureza positiva.", "Prevents instant mining of blocks with positive hardness.", "", ""),
     "fortune": ("+1 nível de Fortuna ou Saque por nível.", "+1 Fortune or Looting per level.", "Drena metade da carga e ganha mais um nível a cada 50 usos drenados. Com Motor de Alma, atinge o nível 255.", "Drains half the charge and gains one extra level per 50 uses drained. Reaches level 255 with a Soul Motor."),
-    "multiply": ("+100% de quantidade de drops por nível.", "+100% drop quantity per level.", "Define Fortuna ou Saque no nível 255.", "Sets Fortune or Looting to level 255."),
+    "multiply": ("Sorteia os drops novamente uma vez por nível.", "Rerolls drops once per level.", "Também define Fortuna ou Saque no nível 255.", "Also sets Fortune or Looting to level 255."),
 }
 
 

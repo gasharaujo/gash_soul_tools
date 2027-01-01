@@ -39,13 +39,20 @@ def generate_dynamic_data(root, out, port, java, shared):
     write("soultech.mixins.json", {
         "required": True, "plugin": "net.gasharaujo.soultech.compat.IntegrationPlugin", "minVersion": "0.8", "package": "net.gasharaujo.soultech.mixin",
         "compatibilityLevel": "JAVA_17" if forge else "JAVA_21",
-        "mixins": ["BibliomaniaWeaponMixin", "BibliomaniaLegacyMixin", "BibliomaniaEssenceMixin", "BetterCombatMixin", "SavedEquipmentMixin", "UpgradePlayerMixin", "PhaseMovementMixin", "PhaseServerMixin", "UpgradeStepMixin"] + (["LootingMixin"] if not modern and not forge else []) + (["ChestLootMixin"] if not forge else []) + (["GildedMixin"] if modern else ["UpgradeFlightMixin"]),
+        "mixins": ["MobRollMixin", "BibliomaniaWeaponMixin", "BibliomaniaLegacyMixin", "BibliomaniaEssenceMixin", "BetterCombatMixin", "SavedEquipmentMixin", "UpgradePlayerMixin", "PhaseMovementMixin", "PhaseServerMixin", "UpgradeStepMixin"] + (["BibliomaniaHarvestMixin"] if modern else []) + (["LootingMixin"] if not modern and not forge else []) + (["ChestLootMixin"] if not forge else []) + (["GildedMixin"] if modern else ["UpgradeFlightMixin"]),
         "client": ["CreativeUpgradeMixin", "PhaseClientMixin", "PhaseOverlayMixin", "PhaseCameraMixin" if port.endswith("26.3") else "PhaseTerrainMixin", "CombatModelMixin"] + ([] if modern else ["EquipmentLayerMixin", "HammerHeldMixin"]),
         "injectors": {"defaultRequire": 1},
     })
     java("BibliomaniaWeaponMixin", shared | {"COLLECTED": ", @org.spongepowered.asm.mixin.injection.Coerce Object collected"})
     java("BibliomaniaLegacyMixin", shared | {"COLLECTED": ""})
     java("BibliomaniaEssenceMixin", shared)
+    if modern:
+        java("BibliomaniaHarvestMixin", shared)
+    roll = "(Lnet/minecraft/world/level/storage/loot/LootParams;JLjava/util/function/Consumer;)V"
+    java("MobRollMixin", {
+        "ROLL_METHOD": '{"getRandomItems' + roll + '", "m_287276_' + roll + '"}' if forge else '"getRandomItems' + roll + '"',
+        "PARAM": ("contextMap().get" if port.endswith("26.3") else "contextMap().getOptional" if modern else "getOptionalParameter"),
+    })
     java("BetterCombatMixin", shared)
     load_desc = "(Ljava/io/DataInput;" + ("I" if forge else "") + "Lnet/minecraft/nbt/NbtAccounter;)Lnet/minecraft/nbt/CompoundTag;"
     methods = ['"load' + load_desc + '"']

@@ -1,0 +1,25 @@
+package net.gasharaujo.soultech.mixin;
+
+import java.util.function.Consumer;
+import net.gasharaujo.soultech.UpgradeLoot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+@Mixin(LootTable.class)
+abstract class MobRollMixin {
+    @Inject(method = @ROLL_METHOD@, at = @At("RETURN"), remap = false)
+    private void soultech$repeat(LootParams params, long seed, Consumer<ItemStack> output, CallbackInfo ci) {
+        var source = params.@PARAM@(LootContextParams.DAMAGE_SOURCE);
+        if (source != null && source.getEntity() instanceof Player player
+                && params.@PARAM@(LootContextParams.THIS_ENTITY) instanceof LivingEntity victim)
+            UpgradeLoot.rerollMob((LootTable) (Object) this, params, victim, player, output);
+    }
+}
